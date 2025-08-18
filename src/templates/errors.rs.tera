@@ -11,6 +11,7 @@ pub enum Error {
     {% for dependency in craft_dependencies %}
     {{dependency.pascal_case}}Error(String),
     {% endfor %}
+    RuntimeError(String),
 }
 impl Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -26,6 +27,7 @@ impl Display for Error {
                 {% for dependency in craft_dependencies %}
                 Self::{{dependency.pascal_case}}Error(e) => e.to_string(),
                 {% endfor %}
+                Self::RuntimeError(e) => e.to_string(),
             }
         )
     }
@@ -41,7 +43,7 @@ impl Error {
             {% for dependency in craft_dependencies %}
             Self::{{dependency.pascal_case}}Error(_) => "{{dependency.pascal_case}}Error",
             {% endfor %}
-
+            Self::RuntimeError(_) => "RuntimeError",
         }
         .to_string()
     }

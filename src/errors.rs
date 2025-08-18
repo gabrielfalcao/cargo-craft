@@ -10,6 +10,8 @@ pub enum Error {
     SerializationError(String),
     ParseError(String),
     TemplateError(String),
+    JsonError(String),
+    RuntimeError(String),
 }
 
 impl Serialize for Error {
@@ -30,11 +32,13 @@ impl Display for Error {
             "{}: {}",
             self.variant(),
             match self {
-                Self::ShellCommandError(e) => e.to_string(),
-                Self::IOError(e) => e.to_string(),
-                Self::SerializationError(e) => e.to_string(),
-                Self::ParseError(e) => e.to_string(),
-                Self::TemplateError(e) => e.to_string(),
+                Error::ShellCommandError(e) => e.to_string(),
+                Error::IOError(e) => e.to_string(),
+                Error::SerializationError(e) => e.to_string(),
+                Error::ParseError(e) => e.to_string(),
+                Error::TemplateError(e) => e.to_string(),
+                Error::JsonError(e) => e.to_string(),
+                Error::RuntimeError(e) => e.to_string(),
             }
         )
     }
@@ -48,6 +52,8 @@ impl Error {
             Error::SerializationError(_) => "SerializationError",
             Error::ParseError(_) => "ParseError",
             Error::TemplateError(_) => "TemplateError",
+            Error::JsonError(_) => "JsonError",
+            Error::RuntimeError(e) => "RuntimeError",
         }
         .to_string()
     }
@@ -74,11 +80,23 @@ impl From<tera::Error> for Error {
         Error::TemplateError(format!("{}{}", e, e.source().map(|e|format!(": {}", e)).unwrap_or_default()))
     }
 }
+impl From<serde_json::Error> for Error {
+    fn from(e: serde_json::Error) -> Self {
+        Error::JsonError(e.to_string())
+    }
+}
 // impl From<toml::ser::Error> for Error {
 //     fn from(e: toml::ser::Error) -> Self {
 //         Error::SerializationError(format!("{}", e))
 //     }
 // }
+
+#[derive(Debug, Clone)]
+pub enum ExecutionResult {
+    Ok(crate::Craft),
+    Err(crate::Craft, Error),
+}
+
 pub type Result<T> = std::result::Result<T, Error>;
 
 #[macro_export]

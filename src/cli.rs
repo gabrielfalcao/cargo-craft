@@ -1,4 +1,4 @@
-use crate::errors::{Error, Result};
+use crate::errors::{Error, ExecutionResult, Result};
 use crate::helpers::{
     crate_name_from_path, extend_table, into_acceptable_error_type_name,
     into_acceptable_package_name, package_name_from_string_or_path, path_to_entry_path,
@@ -88,13 +88,18 @@ pub struct Craft {
 
     #[arg(skip)]
     finished_at: Option<DateTime<Local>>,
+
+    #[arg(skip)]
+    runtime_errors: Vec<Error>,
 }
 pub trait ClapExecuter: Parser + std::fmt::Debug {
     fn run(args: &Self) -> Result<()>;
-    fn main() -> Result<()> {
+    fn main() -> ExecutionResult {
         let args = Self::parse_from(Self::args());
-        Self::run(&args)?;
-        Ok(())
+        match Self::run(&args) {
+            Ok(()) => ExecutionResult::Ok(args),
+            Err(error) => ExecutionResult::Err(args, error),
+        }
     }
     fn args() -> Vec<String> {
         let args = iocore::env::args();
@@ -310,8 +315,8 @@ impl Craft {
                 let path = self.path_to(target);
                 match path.write(&template.as_bytes()) {
                     Ok(path) => {
-                        if !self.silent || self.verbose {
-                            println!("wrote {path}");
+                        if !self.silent && self.verbose {
+                            eprintln!("wrote {path}");
                         }
                         written_paths.push(path);
                     }
@@ -366,8 +371,8 @@ impl Craft {
         let manifest_path = self.manifest_path();
         let manifest_string = render(&self, "Cargo.toml").unwrap().unwrap();
         manifest_path.write(&manifest_string.as_bytes()).unwrap();
-        if !self.silent || self.verbose {
-            println!("wrote {}", manifest_path);
+        if !self.silent && self.verbose {
+            eprintln!("wrote {}", manifest_path);
         }
 
         let written_paths = self.render_and_write_templates()?;
@@ -389,14 +394,28 @@ impl Craft {
     }
     pub fn write_receipt(&self) -> Result<()> {
         let mut receipt = self.clone();
-        receipt.path = receipt.path.canonicalize()?;
+        receipt.path = receipt.path.try_canonicalize();
         receipt.finished_at = Some(Local::now());
         let path = Craft::receipts_path();
 
-        let old_receipts = self.read_receipts(&path)
-        match serde_json::to_string(&receipt) {
-            Ok(json) => path,
+        let (mut receipts, errors) = self.read_receipts(&path).unwrap_or_default();
+        if errors.len() > 0 && receipts.is_empty() && !self.silent && self.verbose {
+            for (location, error) in errors.clone().into_iter() {
+                eprintln!(
+                    "[{}:{}] WARNING: trying to parse {location} in {path}",
+                    file!(),
+                    line!()
+                );
+            }
         }
+        receipts.push(receipts.clone());
+        let lines = receipts
+            .into_iter()
+            .map(|receipt| serde_json::to_string(&receipt).trim().to_string())
+            .collect::<Vec<String>>();
+
+        path.write(&lines.join("\n"))?;
+        Ok(())
     }
     pub fn call_cargo_subcommand<T: Display + for<'a> PartialEq<&'a str>>(
         &self,
@@ -410,7 +429,7 @@ impl Craft {
             cargo_command_args.push("--quiet".to_string());
         }
         let command = format!("cargo {} {}", subcommand, cargo_command_args.join(" "));
-        if !self.silent || self.verbose {
+        if !self.silent && self.verbose {
             eprintln!("{command}");
         }
         match self.shell_command(&command, self.path())? {
@@ -552,18 +571,21 @@ impl Craft {
     pub fn receipts_path() -> Path {
         Path::new("~/.cargo/craft-receipts.ldjson").try_canonicalize()
     }
-    pub fn read_receipts(&self, path: &Path) -> Result<(Vec<Craft>, Vec<(usize, serde_json::Error)>)> {
-        if path.is_file() {
+    pub fn read_receipts(
+        &self,
+        path: &Path,
+    ) -> Result<(Vec<Craft>, Vec<(String, serde_json::Error)>)> {
+        if receipts_path.is_file() {
             let mut old_receipts = Vec::<Craft>::new();
 
-            let lines = path.read_lines()?;
-            let errors = Vec::<(usize, serde_json::Error)>::new();
+            let lines = receipts_path.read_lines()?;
+            let errors = Vec::<(String, serde_json::Error)>::new();
             for (index, line) in lines.iter().enumerate() {
                 let lineno = index + 1;
                 match serde_json::from_str::<Craft>(line.as_str()) {
                     Ok(old) => old_receipts.push(old),
                     Err(error) => {
-                        errors.push((lineno, error));
+                        errors.push((format!("json ld from line {lineno}"), error));
                     }
                 }
             }
@@ -574,12 +596,12 @@ impl Craft {
                 match serde_json::from_str::<Craft>(all_lines.as_str())
                     .map(|receipt| vec![receipt])
                     .or_else(|error| {
-                        errors.insert(0, (0, error.clone()));
+                        errors.insert(0, (format!("json from entire file"), error));
                         serde_json::from_str::<Vec<Craft>>(all_lines.as_str())
                     }) {
                     Ok(old_receipts) => (old_receipts, Vec::new()),
                     Err(error) => {
-                        errors.insert(0, (0, error.clone()));
+                        errors.push((format!("jsonld from entire file"), error));
                         (old_receipts, errors)
                     }
                 }
