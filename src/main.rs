@@ -1,5 +1,11 @@
-use cargo_craft::*;
+use cargo_craft::cli::Craft;
 
 fn main() {
-    Craft::main().unwrap()
+    match Craft::main() {
+        Ok(_) => {},
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(101);
+        }
+    }
 }

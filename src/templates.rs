@@ -30,6 +30,7 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     context.insert("crate_name", &craft.crate_name());
     context.insert("crate_version", &craft.version());
     context.insert("package_name", &craft.package_name());
+    context.insert("package_description", &craft.description.clone().unwrap_or_default());
     context.insert("struct_name", &craft.struct_name());
     context.insert("craft_lib", &true);
     context.insert("craft_cli", &craft.cli);

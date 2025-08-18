@@ -25,3 +25,7 @@ path = "src/lib.rs"
 [[bin]]
 name = "cargo-craft"
 path = "src/main.rs"
+
+[dev-dependencies]
+iocore-test = "3.1.0"
+k9 = "0.12.0"
