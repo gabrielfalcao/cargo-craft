@@ -1,12 +1,15 @@
-use cargo_craft::{Craft, ExecutionResult::{Ok, Err}};
+use cargo_craft::{
+    Craft,
+    ClapExecuter,
+    ExecutionResult::{Err, Ok},
+};
 
 fn main() {
     match Craft::main() {
-        Ok(_) => {
-        },
+        Ok(_) => {}
         Err(mut receipt, error) => {
-            receipt.errors.push(error);
-            receipt.write_receipt().is_ok();
+            receipt.runtime_errors.push(error.clone());
+            receipt.write_receipt().unwrap_or_default();
             eprintln!("{error}");
             std::process::exit(101);
         }

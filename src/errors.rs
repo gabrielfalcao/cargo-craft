@@ -1,9 +1,9 @@
-use serde::ser::SerializeStruct;
-use serde::{Serialize, Serializer};
-use std::fmt::Display;
+use crate::ClapExecuter;
+use serde::{Deserialize, Serialize};
 use std::error::Error as StdErr;
+use std::fmt::Display;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, Ord, PartialOrd, Eq, PartialEq)]
 pub enum Error {
     ShellCommandError(String),
     IOError(String),
@@ -14,17 +14,6 @@ pub enum Error {
     RuntimeError(String),
 }
 
-impl Serialize for Error {
-    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        let mut s = serializer.serialize_struct("Error", 2)?;
-        s.serialize_field("variant", &self.variant())?;
-        s.serialize_field("message", &format!("{}", self))?;
-        s.end()
-    }
-}
 impl Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(
@@ -53,7 +42,7 @@ impl Error {
             Error::ParseError(_) => "ParseError",
             Error::TemplateError(_) => "TemplateError",
             Error::JsonError(_) => "JsonError",
-            Error::RuntimeError(e) => "RuntimeError",
+            Error::RuntimeError(_) => "RuntimeError",
         }
         .to_string()
     }
@@ -77,7 +66,11 @@ impl From<clap::Error> for Error {
 }
 impl From<tera::Error> for Error {
     fn from(e: tera::Error) -> Self {
-        Error::TemplateError(format!("{}{}", e, e.source().map(|e|format!(": {}", e)).unwrap_or_default()))
+        Error::TemplateError(format!(
+            "{}{}",
+            e,
+            e.source().map(|e| format!(": {}", e)).unwrap_or_default()
+        ))
     }
 }
 impl From<serde_json::Error> for Error {
@@ -92,9 +85,9 @@ impl From<serde_json::Error> for Error {
 // }
 
 #[derive(Debug, Clone)]
-pub enum ExecutionResult {
-    Ok(crate::Craft),
-    Err(crate::Craft, Error),
+pub enum ExecutionResult<T: ClapExecuter> {
+    Ok(T),
+    Err(T, Error),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

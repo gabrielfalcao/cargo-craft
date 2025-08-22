@@ -11,10 +11,12 @@ use chrono::{DateTime, Local};
 use clap::CommandFactory;
 use clap::Parser;
 use iocore::Path;
+use serde::{Deserialize, Serialize};
 use std::cmp::PartialEq;
 use std::fmt::{Display, Formatter};
 use toml::{Table, Value};
-#[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord, Clone)]
+
+#[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Serialize, Deserialize)]
 pub struct Craft {
     #[arg(help = "path to new directory containing new crate")]
     pub at: Path,
@@ -83,18 +85,24 @@ pub struct Craft {
     #[arg(short, long)]
     pub force: bool,
 
+    #[arg(
+        long,
+        help = "prints the absolute path to the new project directory at the very end of the new project creation so that external scripts can take necessary action"
+    )]
+    pub script: bool,
+
     #[arg(skip = chrono::Local::now())]
-    started_at: DateTime<Local>,
+    pub started_at: DateTime<Local>,
 
     #[arg(skip)]
-    finished_at: Option<DateTime<Local>>,
+    pub finished_at: Option<DateTime<Local>>,
 
     #[arg(skip)]
-    runtime_errors: Vec<Error>,
+    pub runtime_errors: Vec<Error>,
 }
 pub trait ClapExecuter: Parser + std::fmt::Debug {
     fn run(args: &Self) -> Result<()>;
-    fn main() -> ExecutionResult {
+    fn main() -> ExecutionResult<Self> {
         let args = Self::parse_from(Self::args());
         match Self::run(&args) {
             Ok(()) => ExecutionResult::Ok(args),
@@ -387,34 +395,43 @@ impl Craft {
         }
 
         self.write_receipt()?;
-        // the very last println should be crate name so that external scripts can use that information
-        let name = self.at.name();
-        println!("{name}");
+        if self.script {
+            // the very last println should be crate name so that external scripts can use that information
+            let name = self.at.name();
+            println!("{name}");
+        }
         Ok(())
     }
     pub fn write_receipt(&self) -> Result<()> {
         let mut receipt = self.clone();
-        receipt.path = receipt.path.try_canonicalize();
+        receipt.at = receipt.path().try_canonicalize();
         receipt.finished_at = Some(Local::now());
         let path = Craft::receipts_path();
 
         let (mut receipts, errors) = self.read_receipts(&path).unwrap_or_default();
         if errors.len() > 0 && receipts.is_empty() && !self.silent && self.verbose {
-            for (location, error) in errors.clone().into_iter() {
+            for (location, error) in errors.iter() {
                 eprintln!(
-                    "[{}:{}] WARNING: trying to parse {location} in {path}",
+                    "[{}:{}] WARNING: trying to parse {location} in {path}: {error}",
                     file!(),
                     line!()
                 );
             }
         }
-        receipts.push(receipts.clone());
+        receipts.extend(receipts.clone());
         let lines = receipts
             .into_iter()
-            .map(|receipt| serde_json::to_string(&receipt).trim().to_string())
+            .map(|receipt| {
+                serde_json::to_string(&receipt)
+                    .unwrap_or_default()
+                    .trim()
+                    .to_string()
+            })
+            .filter(|line| !line.is_empty())
+            .map(String::from)
             .collect::<Vec<String>>();
 
-        path.write(&lines.join("\n"))?;
+        path.write(lines.join("\n").as_bytes())?;
         Ok(())
     }
     pub fn call_cargo_subcommand<T: Display + for<'a> PartialEq<&'a str>>(
@@ -573,13 +590,13 @@ impl Craft {
     }
     pub fn read_receipts(
         &self,
-        path: &Path,
+        receipts_path: &Path,
     ) -> Result<(Vec<Craft>, Vec<(String, serde_json::Error)>)> {
-        if receipts_path.is_file() {
+        Ok(if receipts_path.is_file() {
             let mut old_receipts = Vec::<Craft>::new();
 
             let lines = receipts_path.read_lines()?;
-            let errors = Vec::<(String, serde_json::Error)>::new();
+            let mut errors = Vec::<(String, serde_json::Error)>::new();
             for (index, line) in lines.iter().enumerate() {
                 let lineno = index + 1;
                 match serde_json::from_str::<Craft>(line.as_str()) {
@@ -605,13 +622,19 @@ impl Craft {
                         (old_receipts, errors)
                     }
                 }
+            } else {
+                (old_receipts, errors)
             }
-        }
+        } else {
+            return Err(Error::IOError(format!("{receipts_path} is not a file")));
+        })
     }
 }
 #[cfg(test)]
 mod test_craft {
     use crate::{tera, Craft, Dependency, Result};
+    use chrono::{Local, TimeDelta};
+
     use clap::Parser;
     use iocore::{args_from_string, Path};
     use iocore_test::directory_path;
@@ -651,6 +674,11 @@ mod test_craft {
             force: true,
             cli_barebones: false,
             silent: false,
+            started_at: Local::now(),
+            finished_at: Some(Local::now() + TimeDelta::new(3600, 0)),
+            runtime_errors: Vec::new(),
+            description: None,
+            script: true,
         }
     }
     #[test]
@@ -718,7 +746,6 @@ mod test_craft {
     #[test]
     fn test_craft_paths() {
         let mut craft = craft_from_name("dummy9");
-        craft.at = test_project_path.clone();
         craft.main = false;
 
         craft.dep = Vec::new();
