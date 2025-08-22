@@ -58,8 +58,11 @@ pub struct Craft {
     #[arg(short = 'V', long)]
     pub value_enum: bool,
 
-    #[arg(short, long)]
+    #[arg(short, long, requires = "cli")]
     pub subcommands: bool,
+
+    #[arg(short = 'C', long = "subcommand", help="add subcommands", value_parser=valid_package_name, requires="cli")]
+    pub subcommand_names: Vec<String>,
 
     #[arg(short, long)]
     pub verbose: bool,
@@ -129,6 +132,16 @@ impl Craft {
     }
     pub fn package_name(&self) -> String {
         package_name_from_string_or_path(self.package_name.clone(), &self.at).unwrap()
+    }
+    pub fn subcommand_names(&self) -> Vec<String> {
+        if self.subcommand_names.len() > 0 {
+            self.subcommand_names.clone()
+        } else {
+            vec!["hello"]
+        }
+        .into_iter()
+        .map(to_pascal_case)
+        .collect()
     }
     pub fn struct_name(&self) -> String {
         struct_name_from_package_name(&self.package_name())

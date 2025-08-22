@@ -5,8 +5,14 @@ use tera::{Context, Tera};
 pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     let mut tera = Tera::default();
     tera.add_raw_template("errors.rs", include_str!("./templates/errors.rs.tera"))?;
-    tera.add_raw_template("bare.main.rs", include_str!("./templates/bare.main.rs.tera"))?;
-    tera.add_raw_template("bare.mod.cli.rs", include_str!("./templates/bare.mod.cli.rs.tera"))?;
+    tera.add_raw_template(
+        "bare.main.rs",
+        include_str!("./templates/bare.main.rs.tera"),
+    )?;
+    tera.add_raw_template(
+        "bare.mod.cli.rs",
+        include_str!("./templates/bare.mod.cli.rs.tera"),
+    )?;
     tera.add_raw_template("lib.rs", include_str!("./templates/lib.rs.tera"))?;
     tera.add_raw_template("dispatch.rs", include_str!("./templates/lib_dispatch.rs.tera"))?;
     tera.add_raw_template(
@@ -30,7 +36,10 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     context.insert("crate_name", &craft.crate_name());
     context.insert("crate_version", &craft.version());
     context.insert("package_name", &craft.package_name());
-    context.insert("package_description", &craft.description.clone().unwrap_or_default());
+    context.insert(
+        "package_description",
+        &craft.description.clone().unwrap_or_default(),
+    );
     context.insert("struct_name", &craft.struct_name());
     context.insert("craft_lib", &true);
     context.insert("craft_cli", &craft.cli);
@@ -41,10 +50,23 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
 
 pub fn tera(craft: &Craft) -> Result<(Tera, Context)> {
     let (tera, mut context) = tera_info(craft)?;
+    let subcommands = craft
+        .subcommand_names()
+        .iter()
+        .map(|name| {
+            let mut case_variants = Table::new();
+            case_variants.insert("name".to_string(), name.to_string());
+            case_variants.insert("lowercase".to_string(), name.to_lowercase().to_string());
+            case_variants.insert("uppercase".to_string(), name.to_uppercase().to_string());
+            case_variants.insert("pascalcase".to_string(), name.to_pascalcase().to_string());
+            case_variants
+        })
+        .collect::<Vec<Table>>();
     context.insert("crate_binaries", &craft.bin_entries());
     context.insert("crate_lib", &craft.lib_entry("lib.rs"));
     context.insert("craft_value_enum", &(craft.cli && craft.value_enum));
-    context.insert("craft_subcommands", &(craft.cli && craft.subcommands));
+    context.insert("craft_subcommands", &(subcommands.len() > 0));
+    context.insert("subcommands", &subcommand_names);
     context.insert(
         "craft_dependencies",
         &craft
