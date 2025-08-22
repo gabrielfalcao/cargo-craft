@@ -8,7 +8,7 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     tera.add_raw_template("bare.main.rs", include_str!("./templates/bare.main.rs.tera"))?;
     tera.add_raw_template("bare.mod.cli.rs", include_str!("./templates/bare.mod.cli.rs.tera"))?;
     tera.add_raw_template("lib.rs", include_str!("./templates/lib.rs.tera"))?;
-    tera.add_raw_template("cli.rs", include_str!("./templates/lib_cli.rs.tera"))?;
+    tera.add_raw_template("dispatch.rs", include_str!("./templates/lib_dispatch.rs.tera"))?;
     tera.add_raw_template(
         "{{package_name}}.rs",
         include_str!("./templates/{{package_name}}.rs.tera"),
