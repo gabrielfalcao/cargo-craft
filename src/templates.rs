@@ -1,6 +1,7 @@
 use crate::cli::Craft;
 use crate::Result;
 use tera::{Context, Tera};
+use toml::Table;
 
 pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     let mut tera = Tera::default();
@@ -67,6 +68,7 @@ pub fn tera(craft: &Craft) -> Result<(Tera, Context)> {
     context.insert("craft_value_enum", &(craft.cli && craft.value_enum));
     context.insert("craft_subcommands", &(subcommands.len() > 0));
     context.insert("subcommands", &subcommand_names);
+    context.insert("subcommand_tables", &subcommand);
     context.insert(
         "craft_dependencies",
         &craft
