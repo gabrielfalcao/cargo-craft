@@ -139,7 +139,7 @@ impl Craft {
         if self.subcommand_names.len() > 0 {
             self.subcommand_names.clone()
         } else {
-            vec!["hello"]
+            vec!["hello".to_string()]
         }
         .into_iter()
         .map(to_pascal_case)

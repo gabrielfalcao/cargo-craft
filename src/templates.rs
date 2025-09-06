@@ -1,7 +1,8 @@
 use crate::cli::Craft;
 use crate::Result;
+use crate::helpers::to_pascal_case;
 use tera::{Context, Tera};
-use toml::Table;
+use toml::{Table, Value};
 
 pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     let mut tera = Tera::default();
@@ -56,10 +57,10 @@ pub fn tera(craft: &Craft) -> Result<(Tera, Context)> {
         .iter()
         .map(|name| {
             let mut case_variants = Table::new();
-            case_variants.insert("name".to_string(), name.to_string());
-            case_variants.insert("lowercase".to_string(), name.to_lowercase().to_string());
-            case_variants.insert("uppercase".to_string(), name.to_uppercase().to_string());
-            case_variants.insert("pascalcase".to_string(), name.to_pascalcase().to_string());
+            case_variants.insert("name".to_string(), Value::String(name.to_string()));
+            case_variants.insert("lowercase".to_string(), Value::String(name.to_lowercase().to_string()));
+            case_variants.insert("uppercase".to_string(), Value::String(name.to_uppercase().to_string()));
+            case_variants.insert("pascalcase".to_string(), Value::String(to_pascal_case(&name)));
             case_variants
         })
         .collect::<Vec<Table>>();
@@ -67,8 +68,7 @@ pub fn tera(craft: &Craft) -> Result<(Tera, Context)> {
     context.insert("crate_lib", &craft.lib_entry("lib.rs"));
     context.insert("craft_value_enum", &(craft.cli && craft.value_enum));
     context.insert("craft_subcommands", &(subcommands.len() > 0));
-    context.insert("subcommands", &subcommand_names);
-    context.insert("subcommand_tables", &subcommand);
+    context.insert("subcommands", &subcommands);
     context.insert(
         "craft_dependencies",
         &craft
