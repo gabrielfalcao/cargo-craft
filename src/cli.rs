@@ -276,8 +276,8 @@ impl Craft {
                     vec![self.lib_entry("lib.rs")],
                 ),
                 (
-                    render(&self, "cli.rs").unwrap(),
-                    vec![self.lib_entry("cli.rs")],
+                    render(&self, "dispatch.rs").unwrap(),
+                    vec![self.lib_entry("dispatch.rs")],
                 ),
                 (
                     render(&self, "{{package_name}}.rs").unwrap(),
