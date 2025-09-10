@@ -18,10 +18,12 @@ use toml::{Table, Value};
 
 #[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Serialize, Deserialize)]
 pub struct Craft {
-    #[arg(help = "path to new directory containing new crate")]
+    #[arg(
+        help = "path to new directory containing new crate\n(note: use `--package-name' to define crate name instead of using `<AT>' directory name)"
+    )]
     pub at: Path,
 
-    #[arg(short = 'P', long, value_parser = valid_package_name, help = "defines crate name (optional: defaults to directory name of the AT argument")]
+    #[arg(short = 'P', long, value_parser = valid_package_name, help = "defines crate name (optional: defaults to directory name of the AT argument)")]
     pub package_name: Option<String>,
 
     #[arg(long, default_value = "0.0.1")]
@@ -36,16 +38,21 @@ pub struct Craft {
     #[arg(long = "bare", requires="cli", conflicts_with_all=["subcommands", "add_error_type", "value_enum", "default_bin_name", "bin"])]
     pub cli_barebones: bool,
 
-    #[arg(short = 'D', long, default_value = "{{ crate_name }}")]
+    #[arg(
+        short = 'D',
+        long,
+        default_value = "{{ crate_name }}",
+        conflicts_with = "main"
+    )]
     pub default_bin_name: String,
 
     #[arg(short, long)]
     pub bin: Vec<String>,
 
-    #[arg(short, long)]
+    #[arg(short, long, conflicts_with = "main")]
     pub lib_path: Option<String>,
 
-    #[arg(long, default_value = ".")]
+    #[arg(long, default_value = ".", conflicts_with = "main")]
     pub bin_path: String,
 
     #[arg(
@@ -53,7 +60,6 @@ pub struct Craft {
         long,
         help = "use 'main.rs' for default bin and 'src' for lib_path",
         conflicts_with_all=["default_bin_name"],
-        requires="cli"
     )]
     pub main: bool,
 
@@ -115,15 +121,13 @@ pub trait ClapExecuter: Parser + std::fmt::Debug {
         }
     }
     fn args() -> Vec<String> {
-        let args = iocore::env::args();
-        let execname = Path::new(&args[0]).name();
-        let args = if execname.ends_with("cargo")
-            || execname.ends_with("cargo-craft-exec")
-            || execname.ends_with("cargo-craft")
-        {
-            args[1..].to_vec()
+        let argv = iocore::env::args();
+        let execname = Path::new(&argv[0]).name();
+        let shift_args = execname == "cargo";
+        let args = if shift_args {
+            argv[1..].to_vec()
         } else {
-            args.to_vec()
+            argv.to_vec()
         };
         args
     }
@@ -152,17 +156,25 @@ impl Craft {
         self.version.clone()
     }
     pub fn lib_path(&self) -> Path {
-        Path::from(
-            crate_name_from_path(&self.lib_path.clone().unwrap_or_else(|| self.crate_name()))
-                .unwrap(),
-        )
+        if self.main {
+            self.path_to("src")
+        } else {
+            let lib_path_sanitized =
+                crate_name_from_path(&self.lib_path.clone().unwrap_or_else(|| self.crate_name()))
+                    .expect("lib-path sanitized via crate_name_from_path");
+            self.path_to(lib_path_sanitized)
+        }
         .relative_to_cwd()
     }
     pub fn project_path(&self) -> Path {
         self.path()
     }
     pub fn bin_path(&self) -> Path {
-        self.path_to(&self.bin_path).relative_to_cwd()
+        if self.main {
+            self.lib_path()
+        } else {
+            self.path_to(&self.bin_path).relative_to_cwd()
+        }
     }
     pub fn lib_options() -> Table {
         let mut options = Table::new();
@@ -194,7 +206,10 @@ impl Craft {
         for name in self.bin_names() {
             let mut table = Table::new();
             table.insert("name".to_string(), Value::String(name.clone()));
-            table.insert("is_cargo".to_string(), Value::Boolean(name.starts_with("cargo-")));
+            table.insert(
+                "is_cargo".to_string(),
+                Value::Boolean(name.starts_with("cargo-")),
+            );
             table.insert(
                 "path".to_string(),
                 Value::String(
@@ -245,7 +260,11 @@ impl Craft {
         self.path_to("Cargo.toml")
     }
     pub fn default_bin_name(&self) -> Result<String> {
-        Ok(render_info_string(&self.clone(), &self.default_bin_name)?)
+        if self.main {
+            Ok("main".to_string())
+        } else {
+            Ok(render_info_string(&self.clone(), &self.default_bin_name)?)
+        }
     }
     pub fn deps(&self) -> Result<Vec<Dependency>> {
         let mut deps = Vec::new();
@@ -360,8 +379,11 @@ impl Craft {
         }
         Ok(())
     }
+    pub fn is_cli(&self) -> bool {
+        self.main || self.cli
+    }
     pub fn cargo_add_dependencies(&self) -> Result<()> {
-        if self.cli || self.bin_entries().len() > 0 {
+        if self.is_cli() {
             self.cargo_add("clap -F derive,env,string,unicode,wrap_help", self.path())?;
         }
         self.cargo_add("iocore", self.path())?;
@@ -447,7 +469,8 @@ impl Craft {
             .map(String::from)
             .collect::<Vec<String>>();
 
-        path.write(lines.join("\n").as_bytes())?;
+        let wrote_to = path.write(lines.join("\n").as_bytes())?;
+        eprintln!("wrote receipt to: {wrote_to}");
         Ok(())
     }
     pub fn call_cargo_subcommand<T: Display + for<'a> PartialEq<&'a str>>(
@@ -482,15 +505,38 @@ impl Craft {
 
 impl ClapExecuter for Craft {
     fn run(args: &Craft) -> Result<()> {
+        let mut post_run_stderr = Vec::<String>::new();
         let could_rollback = args.rollback_on_error() && !args.path().try_canonicalize().exists();
+        match write_history() {
+            Ok(history) => {
+                let size = history.len();
+                post_run_stderr.push(format!("{size} entries in history"));
+            }
+            Err(error) => {
+                post_run_stderr.push(format!("failed to write to history: {error}"));
+            }
+        }
+        let display_post_run_messages = move || {
+            let msgcount = post_run_stderr.len().to_string();
+            for (index, message) in post_run_stderr.iter().enumerate() {
+                let cur = (index + 1).to_string();
+                let pad = " ".repeat(msgcount.len() - cur.len());
+                let progress = format!("{pad}{cur}/{msgcount}");
+                eprintln!("[post-run-message {progress}] {message}");
+            }
+        };
         match args.go() {
-            Ok(()) => Ok(()),
-            Err(e) => {
-                println!("error {}", e);
+            Ok(()) => {
+                display_post_run_messages();
+                Ok(())
+            }
+            Err(error) => {
+                eprintln!("ERROR: {error}");
                 if could_rollback {
-                    println!("rolling back {}", args.path());
+                    eprintln!("rolling back {}", args.path());
                     args.path().delete()?;
                 }
+                display_post_run_messages();
                 Ok(())
             }
         }
@@ -646,6 +692,20 @@ impl Craft {
         })
     }
 }
+fn history_path() -> Path {
+    Path::new("~/.cargo/craft-history.txt").try_canonicalize()
+}
+pub fn write_history() -> Result<Vec<String>> {
+    let mut history = history_path().read_lines().unwrap_or_default();
+    let ts = chrono::Utc::now().format("%Y/%m/%d %H:%M:%S %Z");
+    let args = iocore::env::args().join(" ");
+    let current = format!("[{ts}] {args}");
+    history.insert(0, current);
+    let data = history.join("\n");
+    history_path().write(data.as_bytes())?;
+    Ok(history)
+}
+
 #[cfg(test)]
 mod test_craft {
     use crate::{tera, Craft, Dependency, Result};
