@@ -194,6 +194,7 @@ impl Craft {
         for name in self.bin_names() {
             let mut table = Table::new();
             table.insert("name".to_string(), Value::String(name.clone()));
+            table.insert("is_cargo".to_string(), Value::Boolean(name.starts_with("cargo-")));
             table.insert(
                 "path".to_string(),
                 Value::String(

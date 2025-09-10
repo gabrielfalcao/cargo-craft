@@ -36,6 +36,7 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
 
     let mut context = Context::new();
     context.insert("crate_name", &craft.crate_name());
+    context.insert("is_cargo_command", &craft.crate_name().starts_with("cargo-"));
     context.insert("crate_version", &craft.version());
     context.insert("package_name", &craft.package_name());
     context.insert(
