@@ -15,6 +15,9 @@ use std::cmp::PartialEq;
 use std::fmt::Display;
 use toml::{Table, Value};
 
+pub(crate) mod opts;
+pub use opts::PostCraftCargoBuild;
+
 #[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Serialize, Deserialize)]
 pub struct Craft {
     #[arg(
@@ -86,6 +89,14 @@ pub struct Craft {
 
     #[arg(short, long)]
     pub offline: bool,
+
+    #[arg(
+        short = 'x',
+        long,
+        help = "what cargo command(s) to execute after crafting the new crate",
+        default_value = "all"
+    )]
+    pub post_craft_build_commands: PostCraftCargoBuild,
 
     #[arg(short = 'e', long)]
     pub add_error_type: Vec<String>,
