@@ -1,3 +1,4 @@
+#![allow(unused)]
 pub(crate) mod errors;
 pub use errors::{Error, Result, Exit};
 {% if craft_cli %}pub mod dispatch;

@@ -19,7 +19,8 @@ use toml::{Table, Value};
 pub struct Craft {
     #[arg(
         value_parser = absolute_path,
-        help = "path to new directory containing new crate\n(note: use `--package-name' to define crate name instead of using `<AT>' directory name)"
+        help = "path to new directory containing new crate\n(note: use `--package-name' to define crate name instead of using `<AT>' directory name)",
+        last = true
     )]
     pub at: Path,
 
@@ -255,6 +256,7 @@ impl Craft {
         for name in vec![
             ".gitignore",
             ".rustfmt.toml",
+            ".cspell.json",
             "rust-toolchain.toml",
             "README.md",
         ] {
@@ -727,7 +729,7 @@ mod test_craft {
     }
     #[test]
     fn test_craft_context() {
-        let craft = craft_from_args("craft test-crate-name");
+        let craft = craft_from_args("cargo-craft -- test-crate-name");
         assert_equal!(craft.crate_name(), "test-crate-name");
         assert_equal!(craft.package_name(), "test_crate_name");
         assert_equal!(craft.struct_name(), "TestCrateName");
@@ -747,23 +749,25 @@ mod test_craft {
         assert_equal!(
             dependencies,
             vec![
-                Dependency {
-                    name: "reqwest".to_string(),
-                    features: Some("blocking,deflate".to_string()),
-                    dev: false,
-                    build: false,
-                    optional: false,
-                },
+                Dependency::parse_from(
+                    [
+                        "dummy-dependency".to_string(),
+                        "reqwest".to_string(),
+                        "-F".to_string(),
+                        "blocking,deflate".to_string(),
+                    ]
+                    .to_vec()
+                ),
                 Dependency {
                     name: "k9".to_string(),
-                    features: None,
+                    features: Vec::new(),
                     dev: true,
                     build: false,
                     optional: false,
                 },
                 Dependency {
                     name: "clap-builder".to_string(),
-                    features: None,
+                    features: Vec::new(),
                     dev: false,
                     build: true,
                     optional: false,

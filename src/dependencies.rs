@@ -1,19 +1,16 @@
-use crate::helpers::{
-    into_acceptable_package_name, to_pascal_case, valid_crate_name,
-};
+use crate::helpers::{into_acceptable_package_name, to_pascal_case, valid_crate_name};
 use clap::Parser;
 use std::cmp::PartialEq;
 use std::fmt::{Display, Formatter};
 use toml::{Table, Value};
-
 
 #[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Dependency {
     #[arg(value_parser = valid_crate_name)]
     pub name: String,
 
-    #[arg(short = 'F', long, value_delimiter=',')]
-    pub features: Option<String>,
+    #[arg(short = 'F', long, value_delimiter = ',')]
+    pub features: Vec<String>,
 
     #[arg(long, conflicts_with = "build")]
     pub dev: bool,
@@ -38,7 +35,7 @@ impl Display for Dependency {
         }
         let features = self.features();
         if features.len() > 0 {
-            args.push(format!("-F{}", features.join(",")));
+            args.push(format!("-F {}", features.join(",")));
         }
         write!(f, "{}", args.join(" "))
     }
@@ -49,12 +46,20 @@ impl Dependency {
         let mut features = Vec::<String>::new();
         for h in self
             .features
-            .clone()
-            .unwrap_or_default()
-            .split(",")
-            .filter(|h| h.trim().len() > 0)
+            .iter()
+            .map(|feature| {
+                feature
+                    .split(",")
+                    .map(|feature| feature.trim().to_string())
+                    .filter(|feature| feature.len() > 0)
+                    .collect::<Vec<String>>()
+            })
+            .flatten()
         {
-            features.push(h.to_string());
+            let name = h.to_string();
+            if !features.contains(&name) {
+                features.push(name);
+            }
         }
         features
     }

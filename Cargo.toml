@@ -1,24 +1,23 @@
-cargo-features = ["per-package-target"]
-
 [package]
 name = "cargo-craft"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
+default-run = "cargo-craft"
 
 [dependencies]
-clap = { version = "4.5.20", features = ["cargo", "derive", "env"] }
+clap = { version = "4.5.47", features = ["cargo", "derive", "env"] }
 tera = { version = "1.20.0", features = ["preserve_order"] }
-toml = { version = "0.9.2", features = ["preserve_order", "display"] }
-iocore = "3.0.3"
-sanitation = { version = "1.0.0" }
-serde = { version = "1.0.213", features = ["derive"] }
-regex = "1.11.0"
-chrono = { version = "0.4.41", features = ["serde"] }
-serde_json = "1.0.142"
+toml = { version = "0.9.7", features = ["preserve_order", "display"] }
+iocore = "3.1.0"
+sanitation = { version = "1.0.3" }
+serde = { version = "1.0.225", features = ["derive"] }
+regex = "1.11.2"
+chrono = { version = "0.4.42", features = ["serde"] }
+serde_json = "1.0.145"
 heck = "0.5.0"
 
 [build-dependencies]
-iocore = "3.0.3"
+iocore = "3.1.0"
 
 
 [lib]

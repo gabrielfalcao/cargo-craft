@@ -18,10 +18,10 @@ use clap::ValueEnum;
 
 #[derive(Parser, Debug, Clone)]
 #[command(author, version, about, long_about = "{{ crate_name }}{% if craft_cli %} command-line{% else %}{% endif %}")]
-pub struct Cli {
+pub struct TopLevelParser {
     {% if craft_subcommands %}
     #[command(subcommand)]
-    command: Command,
+    command: TopLevelCommand,
     {% else %}
     #[arg()]
     text: Vec<String>,
@@ -31,9 +31,9 @@ pub struct Cli {
     {% endif %}
     {% endif %}
 }
-impl Cli {
+impl TopLevelParser {
 {% if craft_subcommands %}
-    pub fn command(&self) -> Command {
+    pub fn command(&self) -> TopLevelCommand {
         self.command.clone()
     }
 {% else %}
@@ -43,7 +43,7 @@ impl Cli {
 {% endif %}
 }
 
-impl ParserDispatcher<Error> for Cli {
+impl ParserDispatcher<Error> for TopLevelParser {
     fn dispatch(&self) -> Result<()> {
         {% if craft_subcommands %}
         self.command.dispatch()?;
@@ -116,16 +116,16 @@ impl ValueEnum for Std {
 
 {% if craft_subcommands %}
     #[derive(Subcommand, Debug, Clone)]
-    pub enum Command {
+    pub enum TopLevelCommand {
         {% for subcommand in subcommands %}
         {{subcommand.pascalcase}}({{subcommand.pascalcase}}Opt),
         {% endfor %}
     }
-    impl SubcommandDispatcher<Error> for Command {
+    impl SubcommandDispatcher<Error> for TopLevelCommand {
         fn dispatch(&self) -> Result<()> {
             match self {
                 {% for subcommand in subcommands %}
-                Command::{{subcommand.pascalcase}}(op) => op.dispatch()?,
+                TopLevelCommand::{{subcommand.pascalcase}}(op) => op.dispatch()?,
                 {% endfor %}
             }
             Ok(())
@@ -168,5 +168,5 @@ impl ValueEnum for Std {
 {% endif %}
 
 fn main() -> Exit {
-    Cli::main()
+    TopLevelParser::main()
 }

@@ -29,6 +29,10 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
         include_str!("./templates/rustfmt.toml.tera"),
     )?;
     tera.add_raw_template(
+        ".cspell.json",
+        include_str!("./templates/cspell.json.tera"),
+    )?;
+    tera.add_raw_template(
         "rust-toolchain.toml",
         include_str!("./templates/rust-toolchain.toml.tera"),
     )?;

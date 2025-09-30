@@ -1,3 +1,4 @@
+#![allow(unused)]
 use iocore::Path;
 use regex::Regex;
 use toml::{Table, Value};
@@ -175,12 +176,15 @@ pub fn valid_crate_name(val: &str) -> ::std::result::Result<String, String> {
     )
 }
 pub fn to_pascal_case(val: impl std::fmt::Display) -> String {
-    let pattern = regex::Regex::new(r"\W+").unwrap();
-    pattern
-        .split(&val.to_string())
-        .map(|h| capitalize_string(h.to_string()))
-        .collect()
+    heck::AsUpperCamelCase(val.to_string()).to_string()
 }
+pub fn to_kebab_case(val: impl std::fmt::Display) -> String {
+    heck::AsKebabCase(val.to_string()).to_string()
+}
+pub fn to_snake_case(val: impl std::fmt::Display) -> String {
+    heck::AsSnakeCase(val.to_string()).to_string()
+}
+
 pub fn words(val: impl std::fmt::Display) -> Vec<String> {
     let pattern = regex::Regex::new(r"\b\W+\b").unwrap();
     pattern
@@ -189,10 +193,16 @@ pub fn words(val: impl std::fmt::Display) -> Vec<String> {
         .collect()
 }
 pub fn into_acceptable_error_type_name(val: &str) -> String {
-    let pattern = regex::Regex::new(r"(?i)^(?<name>.*)(?:Error)?$").unwrap();
-    words(pattern.replace_all(val, "$name"))
-        .iter()
-        .map(|h| capitalize_string(h))
+    let pattern = regex::Regex::new(r"(?i)^(?<name>[a-zA-Z_][a-zA-Z0-9_]*)(?:Error)?$").unwrap();
+    pattern
+        .captures_iter(val)
+        .map(|caps| {
+            caps.name("name")
+                .map(|name| name.as_str().to_string())
+                .unwrap_or_default()
+        })
+        .map(|h| to_kebab_case(h))
+        .map(|h| to_pascal_case(h))
         .collect::<Vec<String>>()
         .join("")
 }
@@ -200,6 +210,13 @@ pub fn into_acceptable_error_type_name(val: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn test_into_acceptable_error_type_name() {
+        assert_eq!(
+            into_acceptable_error_type_name("ExampleError"),
+            "ExampleError"
+        );
+    }
 
     #[test]
     fn test_acceptable_crate_name() {
