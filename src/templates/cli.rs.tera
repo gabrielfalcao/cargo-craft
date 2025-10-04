@@ -18,7 +18,7 @@ use clap::ValueEnum;
 
 #[derive(Parser, Debug, Clone)]
 #[command(author, version, about, long_about = "{{ crate_name }}{% if craft_cli %} command-line{% else %}{% endif %}")]
-pub struct TopLevelParser {
+pub struct {{ crate_name_pascal }}Cli {
     {% if craft_subcommands %}
     #[command(subcommand)]
     command: TopLevelCommand,
@@ -31,7 +31,7 @@ pub struct TopLevelParser {
     {% endif %}
     {% endif %}
 }
-impl TopLevelParser {
+impl {{ crate_name_pascal }}Cli {
 {% if craft_subcommands %}
     pub fn command(&self) -> TopLevelCommand {
         self.command.clone()
@@ -43,7 +43,7 @@ impl TopLevelParser {
 {% endif %}
 }
 
-impl ParserDispatcher<Error> for TopLevelParser {
+impl ParserDispatcher<Error> for {{ crate_name_pascal }}Cli {
     fn dispatch(&self) -> Result<()> {
         {% if craft_subcommands %}
         self.command.dispatch()?;
@@ -168,5 +168,5 @@ impl ValueEnum for Std {
 {% endif %}
 
 fn main() -> Exit {
-    TopLevelParser::main()
+    {{ crate_name_pascal }}Cli::main()
 }

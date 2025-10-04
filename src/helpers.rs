@@ -2,6 +2,10 @@
 use iocore::Path;
 use regex::Regex;
 use toml::{Table, Value};
+use heck::{
+    ToKebabCase, ToLowerCamelCase, ToPascalCase, ToShoutyKebabCase, ToShoutySnakeCase, ToSnakeCase,
+    ToTrainCase,
+};
 
 pub fn extend_table(from: &Table, into: &Table) -> Table {
     let mut extended = into.clone();
@@ -176,13 +180,19 @@ pub fn valid_crate_name(val: &str) -> ::std::result::Result<String, String> {
     )
 }
 pub fn to_pascal_case(val: impl std::fmt::Display) -> String {
-    heck::AsUpperCamelCase(val.to_string()).to_string()
+    val.to_string().to_pascal_case().to_string()
 }
 pub fn to_kebab_case(val: impl std::fmt::Display) -> String {
-    heck::AsKebabCase(val.to_string()).to_string()
+    val.to_string().to_kebab_case().to_string()
 }
 pub fn to_snake_case(val: impl std::fmt::Display) -> String {
-    heck::AsSnakeCase(val.to_string()).to_string()
+    val.to_string().to_snake_case().to_string()
+}
+pub fn to_shouty_snake_case(val: impl std::fmt::Display) -> String {
+    val.to_string().to_shouty_snake_case().to_string()
+}
+pub fn to_shouty_kebab_case(val: impl std::fmt::Display) -> String {
+    val.to_string().to_shouty_kebab_case().to_string()
 }
 
 pub fn words(val: impl std::fmt::Display) -> Vec<String> {

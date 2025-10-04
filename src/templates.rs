@@ -3,6 +3,10 @@ use crate::Result;
 use crate::helpers::to_pascal_case;
 use tera::{Context, Tera};
 use toml::{Table, Value};
+use heck::{
+    ToKebabCase, ToLowerCamelCase, ToPascalCase, ToShoutyKebabCase, ToShoutySnakeCase, ToSnakeCase,
+    ToTrainCase,
+};
 
 pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     let mut tera = Tera::default();
@@ -39,7 +43,18 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     tera.add_raw_template("README.md", include_str!("./templates/README.md.tera"))?;
 
     let mut context = Context::new();
-    context.insert("crate_name", &craft.crate_name());
+    let crate_name = craft.crate_name();
+    context.insert("crate_name", crate_name.as_str());
+    context.insert("crate_env_var", crate_name.to_snake_case());
+
+    context.insert("crate_name_lower_camel", crate_name.to_lower_camel_case());
+    context.insert("crate_name_pascal", crate_name.to_pascal_case());
+    context.insert("crate_name_train", crate_name.to_train_case());
+    context.insert("crate_name_snake", crate_name.to_snake_case());
+    context.insert("crate_name_kebab", crate_name.to_kebab_case());
+    context.insert("crate_name_shouty_snake", crate_name.to_shouty_snake_case());
+    context.insert("crate_name_shouty_kebab", crate_name.to_shouty_kebab_case());
+
     context.insert("is_cargo_command", &craft.crate_name().starts_with("cargo-"));
     context.insert("crate_version", &craft.version());
     context.insert("package_name", &craft.package_name());
@@ -48,6 +63,7 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
         &craft.description.clone().unwrap_or_default(),
     );
     context.insert("struct_name", &craft.struct_name());
+    context.insert("craft_env_logger", &craft.env_logger_enabled());
     context.insert("craft_lib", &true);
     context.insert("craft_cli", &craft.is_cli());
     context.insert("crate_path", &craft.path());

@@ -88,6 +88,9 @@ pub struct Craft {
     #[arg(short, long)]
     pub offline: bool,
 
+    #[arg(short = 'L', long)]
+    pub enable_env_logger: bool,
+
     #[arg(short = 'e', long)]
     pub add_error_type: Vec<String>,
 
@@ -410,9 +413,16 @@ impl Craft {
     pub fn is_cli(&self) -> bool {
         self.main || self.cli || self.cli_barebones
     }
+    pub fn env_logger_enabled(&self) -> bool {
+        self.enable_env_logger
+    }
     pub fn cargo_add_dependencies(&self) -> Result<()> {
         if self.is_cli() {
             self.cargo_add("clap -F derive,env,string,unicode,wrap_help", self.path())?;
+        }
+        if self.env_logger_enabled() {
+            self.cargo_add("log", self.path())?;
+            self.cargo_add("env_logger", self.path())?;
         }
         self.cargo_add("iocore", self.path())?;
         self.cargo_add("serde -F derive", self.path())?;

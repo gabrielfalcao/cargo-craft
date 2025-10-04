@@ -1,3 +1,5 @@
+use log::{debug, error, info, trace, warn};
+
 pub  trait ParserDispatcher<E: std::error::Error>: clap::Parser
 where
     crate::Exit: From<std::result::Result<(), E>>,
@@ -7,6 +9,13 @@ where
         Ok(self.dispatch()?)
     }
     fn run() -> Result<(), E> {
+        {% if craft_env_logger %}
+        let env = env_logger::Env::default()
+            .filter_or("{{ crate_name_env_var }}_LOG_LEVEL", "trace")
+            .write_style_or("{{ crate_name_env_var }}_LOG_STYLE", "always");
+
+        env_logger::init_from_env(env);
+        {% endif %}
         let (args, is_cargo) = Self::args();
         if is_cargo {
             Self::dispatch_cargo(&Self::parse_from(&args))?;
