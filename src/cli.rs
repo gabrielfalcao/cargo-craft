@@ -426,6 +426,7 @@ impl Craft {
         }
         self.cargo_add("iocore", self.path())?;
         self.cargo_add("serde -F derive", self.path())?;
+        self.cargo_add("--dev pretty_assertions", self.path())?;
         for dep in self.deps()? {
             self.cargo_add(&dep, self.path())?;
         }
