@@ -470,6 +470,9 @@ impl Craft {
         for subcommand in ["check", "build", "test", "doc"] {
             self.call_cargo_subcommand(subcommand)?;
         }
+        if self.cli {
+            self.call_cargo_subcommand("run")?;
+        }
 
         self.write_receipt()?;
         if self.script {
