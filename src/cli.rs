@@ -668,8 +668,7 @@ impl Craft {
 fn history_path() -> Path {
     Path::new("~/.cargo/craft-history.txt").try_canonicalize()
 }
-pub fn write_history() -> Result<Vec<String>> {
-    let mut history = history_path().read_lines().unwrap_or_default();
+pub fn history_entry_from_runtime() -> String {
     let ts = chrono::Utc::now().format("%Y/%m/%d %H:%M:%S %Z");
     let args = iocore::env::args()
         .into_iter()
@@ -683,9 +682,16 @@ pub fn write_history() -> Result<Vec<String>> {
         .collect::<Vec<String>>()
         .join(" ");
     let current = format!("[{ts}] {args}");
+    current
+}
+pub fn write_history() -> Result<Vec<String>> {
+    let target_path = history_path();
+    let ts = chrono::Utc::now().format("%Y/%m/%d %H:%M:%S %Z");
+    let mut history = target_path.read_lines().unwrap_or_default();
+    let current = history_entry_from_runtime();
     history.insert(0, current);
     let data = history.join("\n");
-    history_path().write(data.as_bytes())?;
+    target_path.write(data.as_bytes())?;
     Ok(history)
 }
 

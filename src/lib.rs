@@ -9,13 +9,16 @@ pub use crate::helpers::{
     strip_ends, struct_name_from_package_name, to_pascal_case, valid_crate_name,
     valid_manifest_path, valid_package_name, valid_subcommand_name, words,
 };
-pub use cli::{ClapExecuter, Craft};
-pub use errors::{Error, ExecutionResult, Result};
-
-pub(crate) mod templates;
+pub mod templates;
 pub use templates::{render, render_cli, render_info_string, tera, tera_info};
 
 #[doc(hidden)]
 pub(crate) mod dependencies;
 #[doc(inline)]
 pub use dependencies::Dependency;
+
+pub mod cli;
+pub use cli::{history_entry_from_runtime, write_history, ClapExecuter, Craft};
+
+pub mod errors;
+pub use errors::{traceback, Error, ExecutionResult, Result};

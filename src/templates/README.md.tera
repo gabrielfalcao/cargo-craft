@@ -1,1 +1,8 @@
 # {{ crate_name }}
+
+
+Generated via `cargo craft`:
+
+```shell
+{{ craft_history_entry  }}
+```

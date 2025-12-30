@@ -44,6 +44,7 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
 
     let mut context = Context::new();
     let crate_name = craft.crate_name();
+    let history = history_entry_from_runtime();
     context.insert("crate_name", crate_name.as_str());
     context.insert("crate_env_var", crate_name.to_snake_case());
 
@@ -65,6 +66,7 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     context.insert("struct_name", &craft.struct_name());
     context.insert("craft_env_logger", &craft.env_logger_enabled());
     context.insert("craft_lib", &true);
+    context.insert("craft_history_entry", history.as_str());
     context.insert("craft_cli", &craft.is_cli());
     context.insert("crate_path", &craft.path());
     context.insert("lib_path", &craft.lib_path());
