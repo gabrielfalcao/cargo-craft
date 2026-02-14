@@ -1,5 +1,10 @@
 # {{ crate_name }}
 
+{% if craft_description %}
+{{ craft_description }}
+{% else %}
+{% endif %}
+
 
 Generated via `cargo craft`:
 
