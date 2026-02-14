@@ -435,6 +435,9 @@ impl Craft {
     pub fn run_git_ops(&self) -> Result<()> {
         self.shell_command("git init", self.path())?;
         self.shell_command("git add .", self.path())?;
+        // if self.git_autocommit {
+        //     self.shell_command("git commit -am 'initial commit'", self.path())?;
+        // }
         Ok(())
     }
     pub fn go(&self) -> Result<()> {
