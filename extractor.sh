@@ -16,6 +16,12 @@ declare -- value=""
 declare -- field=""
 declare -- name=""
 
+declare -i index=0
+declare -i current=0
+declare -- arg=""
+declare -- pos=""
+
+
 declare -- from_basepath="${HOME}/projects/work/poems.codes/tools/rust-autocomplete"
 declare -- to_basepath="${HOME}/projects/work/poems.codes/tools/cargo-craft"
 
@@ -31,4 +37,10 @@ from_order=(
     "${to_basepath}/src/extractor/lib.rs"
 )
 
+
 git q
+
+for from_path in ${from_order[@]}; do
+    to_path=${from_to_map["${from_path}"]}
+    1>&2 echo -e ""
+done
