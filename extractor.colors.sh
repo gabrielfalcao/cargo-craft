@@ -1,36 +1,28 @@
+###0=`add_color \
+###    "yellow light" \
+###    "#FCE94F" \
+###    "252;233;79m" \
+###    "22;22;22m"
+###`
+###1=`yellow light`
+###2=` \
+###    `
+###3=`#FCE94F`
+###4=` \
+###    `
+###5=`252;233;79m`
+###6=` \
+###    `
 
-add_color \
-    "yellow light" \
-    "#FCE94F" \
-    "252;233;79m" \
-    "22;22;22m"
-add_color \
-    "green light" \
-    "#8AE234" \
-    "138;226;52m" \
-    "22;22;22m"
+
+# yellow light ( #FCE94F ) => \x1b[1;38;2;252;233;79m
+# green light ( #8AE234 ) => \x1b[1;38;2;138;226;52m
 
 
-add_color \
-    "yellow medium" \
-    "#EDD400" \
-    "237;212;0m" \
-    "66;66;66m"
+# yellow medium ( #EDD400 ) => \x1b[1;38;2;237;212;0m
 
-add_color \
-    "green medium" \
-    "#73D216" \
-    "115;210;22m" \
-    "66;66;66m"
+# green medium ( #73D216 ) => \x1b[1;38;2;115;210;22m
 
-add_color \
-    "orange medium" \
-    "#F57900" \
-    "245;121;0m" \
-    "66;66;66m"
+# orange medium ( #F57900 ) => \x1b[1;38;2;245;121;0m
 
-add_color \
-    "orange dark" \
-    "#CE5C00" \
-    "206;92;0m" \
-    "200;200;220m"
+# orange dark ( #CE5C00 ) => \x1b[1;38;2;206;92;0m
