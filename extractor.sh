@@ -4,6 +4,18 @@ set +f
 set -o pipefail
 export IFS=$'\n'
 
+declare -- from_path=""
+declare -- to_path=""
+
+declare -- from=""
+declare -- to=""
+
+declare -- key=""
+declare -- value=""
+
+declare -- field=""
+declare -- name=""
+
 declare -- from_basepath="${HOME}/projects/work/poems.codes/tools/rust-autocomplete"
 declare -- to_basepath="${HOME}/projects/work/poems.codes/tools/cargo-craft"
 
