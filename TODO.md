@@ -4,4 +4,6 @@
 
 
 
-add command-line option `--description`  to  describe the purpose of the crate and automatically add that to Cargo.toml and README.md
+- add command-line option `--description`  to  describe the purpose of the crate and automatically add that to Cargo.toml and README.md
+
+- add command-line `--no-build`

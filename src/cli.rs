@@ -323,19 +323,19 @@ impl Craft {
         let mut ttargets = if !self.cli_barebones {
             vec![
                 (
-                    render(&self, "lib.rs").unwrap(),
+                    render(&self, "lib.rs")?,
                     vec![self.lib_entry("lib.rs")],
                 ),
                 (
-                    render(&self, "dispatch.rs").unwrap(),
+                    render(&self, "dispatch.rs")?,
                     vec![self.lib_entry("dispatch.rs")],
                 ),
                 (
-                    render(&self, "{{package_name}}.rs").unwrap(),
+                    render(&self, "{{package_name}}.rs")?,
                     vec![self.lib_entry(format!("{}.rs", self.package_name()))],
                 ),
                 (
-                    render(&self, "errors.rs").unwrap(),
+                    render(&self, "errors.rs")?,
                     vec![self.lib_entry("errors.rs")],
                 ),
                 (
@@ -349,11 +349,11 @@ impl Craft {
         } else {
             vec![
                 (
-                    render(&self, "bare.main.rs").unwrap(),
+                    render(&self, "bare.main.rs")?,
                     vec![self.lib_entry("main.rs")],
                 ),
                 (
-                    render(&self, "bare.mod.cli.rs").unwrap(),
+                    render(&self, "bare.mod.cli.rs")?,
                     vec![self.lib_entry("cli.rs")],
                 ),
             ]
@@ -364,7 +364,7 @@ impl Craft {
                 .expect("entry name")
                 .as_str()
                 .expect("str");
-            (render(&self, name).unwrap(), vec![Some(entry.clone())])
+            (render(&self, name)?, vec![Some(entry.clone())])
         });
         ttargets.extend(git_entries);
         let ttargets = ttargets
@@ -457,7 +457,7 @@ impl Craft {
             command.get_matches_from(Self::args());
         };
         let manifest_path = self.manifest_path();
-        let manifest_string = render(&self, "Cargo.toml").unwrap().unwrap();
+        let manifest_string = render(&self, "Cargo.toml")?.unwrap();
         manifest_path.write(&manifest_string.as_bytes()).unwrap();
         if !self.silent && self.verbose {
             eprintln!("wrote {}", manifest_path);
