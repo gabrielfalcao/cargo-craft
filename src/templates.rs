@@ -53,8 +53,14 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     context.insert("crate_name_train", &crate_name.to_train_case());
     context.insert("crate_name_snake", &crate_name.to_snake_case());
     context.insert("crate_name_kebab", &crate_name.to_kebab_case());
-    context.insert("crate_name_shouty_snake", &crate_name.to_shouty_snake_case());
-    context.insert("crate_name_shouty_kebab", &crate_name.to_shouty_kebab_case());
+    context.insert(
+        "crate_name_shouty_snake",
+        &crate_name.to_shouty_snake_case(),
+    );
+    context.insert(
+        "crate_name_shouty_kebab",
+        &crate_name.to_shouty_kebab_case(),
+    );
 
     context.insert(
         "is_cargo_command",
@@ -123,7 +129,7 @@ pub fn render(craft: &Craft, template_name: &str) -> Result<Option<String>> {
 }
 pub fn render_info_string(craft: &Craft, template: &str) -> Result<String> {
     let (mut tera, context) = tera_info(craft)?;
-    let rendered = tera.render_str(template, &context)?;
+    let rendered = tera.render_str(template, &context, false)?;
     Ok(rendered)
 }
 pub fn render_cli(craft: &Craft) -> Result<Option<String>> {
