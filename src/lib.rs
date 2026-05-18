@@ -1,7 +1,4 @@
-pub(crate) mod cli;
-pub(crate) mod errors;
-pub(crate) mod helpers;
-
+pub mod helpers;
 pub use crate::helpers::{
     absolute_path, acceptable_crate_name, capitalize_string, crate_name_from_path, extend_table,
     into_acceptable_crate_name, into_acceptable_error_type_name, into_acceptable_name,
@@ -21,4 +18,4 @@ pub mod cli;
 pub use cli::{history_entry_from_runtime, write_history, ClapExecuter, Craft};
 
 pub mod errors;
-pub use errors::{traceback, Error, ExecutionResult, Result};
+pub use errors::{Error, ExecutionResult, Result};

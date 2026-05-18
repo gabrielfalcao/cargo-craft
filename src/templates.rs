@@ -1,12 +1,12 @@
 use crate::cli::Craft;
-use crate::Result;
 use crate::helpers::to_pascal_case;
-use tera::{Context, Tera};
-use toml::{Table, Value};
+use crate::{history_entry_from_runtime, Result};
 use heck::{
     ToKebabCase, ToLowerCamelCase, ToPascalCase, ToShoutyKebabCase, ToShoutySnakeCase, ToSnakeCase,
     ToTrainCase,
 };
+use tera::{Context, Tera};
+use toml::{Table, Value};
 
 pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     let mut tera = Tera::default();
@@ -20,7 +20,10 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
         include_str!("./templates/bare.mod.cli.rs.tera"),
     )?;
     tera.add_raw_template("lib.rs", include_str!("./templates/lib.rs.tera"))?;
-    tera.add_raw_template("dispatch.rs", include_str!("./templates/lib_dispatch.rs.tera"))?;
+    tera.add_raw_template(
+        "dispatch.rs",
+        include_str!("./templates/lib_dispatch.rs.tera"),
+    )?;
     tera.add_raw_template(
         "{{package_name}}.rs",
         include_str!("./templates/{{package_name}}.rs.tera"),
@@ -32,10 +35,7 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
         ".rustfmt.toml",
         include_str!("./templates/rustfmt.toml.tera"),
     )?;
-    tera.add_raw_template(
-        ".cspell.json",
-        include_str!("./templates/cspell.json.tera"),
-    )?;
+    tera.add_raw_template(".cspell.json", include_str!("./templates/cspell.json.tera"))?;
     tera.add_raw_template(
         "rust-toolchain.toml",
         include_str!("./templates/rust-toolchain.toml.tera"),
@@ -46,17 +46,20 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     let crate_name = craft.crate_name();
     let history = history_entry_from_runtime();
     context.insert("crate_name", crate_name.as_str());
-    context.insert("crate_env_var", crate_name.to_snake_case());
+    context.insert("crate_env_var", &crate_name.to_snake_case());
 
-    context.insert("crate_name_lower_camel", crate_name.to_lower_camel_case());
-    context.insert("crate_name_pascal", crate_name.to_pascal_case());
-    context.insert("crate_name_train", crate_name.to_train_case());
-    context.insert("crate_name_snake", crate_name.to_snake_case());
-    context.insert("crate_name_kebab", crate_name.to_kebab_case());
-    context.insert("crate_name_shouty_snake", crate_name.to_shouty_snake_case());
-    context.insert("crate_name_shouty_kebab", crate_name.to_shouty_kebab_case());
+    context.insert("crate_name_lower_camel", &crate_name.to_lower_camel_case());
+    context.insert("crate_name_pascal", &crate_name.to_pascal_case());
+    context.insert("crate_name_train", &crate_name.to_train_case());
+    context.insert("crate_name_snake", &crate_name.to_snake_case());
+    context.insert("crate_name_kebab", &crate_name.to_kebab_case());
+    context.insert("crate_name_shouty_snake", &crate_name.to_shouty_snake_case());
+    context.insert("crate_name_shouty_kebab", &crate_name.to_shouty_kebab_case());
 
-    context.insert("is_cargo_command", &craft.crate_name().starts_with("cargo-"));
+    context.insert(
+        "is_cargo_command",
+        &craft.crate_name().starts_with("cargo-"),
+    );
     context.insert("crate_version", &craft.version());
     context.insert("package_name", &craft.package_name());
     context.insert(
@@ -81,9 +84,18 @@ pub fn tera(craft: &Craft) -> Result<(Tera, Context)> {
         .map(|name| {
             let mut case_variants = Table::new();
             case_variants.insert("name".to_string(), Value::String(name.to_string()));
-            case_variants.insert("lowercase".to_string(), Value::String(name.to_lowercase().to_string()));
-            case_variants.insert("uppercase".to_string(), Value::String(name.to_uppercase().to_string()));
-            case_variants.insert("pascalcase".to_string(), Value::String(to_pascal_case(&name)));
+            case_variants.insert(
+                "lowercase".to_string(),
+                Value::String(name.to_lowercase().to_string()),
+            );
+            case_variants.insert(
+                "uppercase".to_string(),
+                Value::String(name.to_uppercase().to_string()),
+            );
+            case_variants.insert(
+                "pascalcase".to_string(),
+                Value::String(to_pascal_case(&name)),
+            );
             case_variants
         })
         .collect::<Vec<Table>>();

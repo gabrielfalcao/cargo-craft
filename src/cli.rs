@@ -2,19 +2,19 @@ use crate::errors::{Error, ExecutionResult, Result};
 use crate::helpers::{
     absolute_path, crate_name_from_path, extend_table, into_acceptable_error_type_name,
     package_name_from_string_or_path, path_to_entry_path, struct_name_from_package_name,
-    to_pascal_case, valid_manifest_path, valid_package_name, valid_subcommand_name,
+    valid_manifest_path, valid_package_name, valid_subcommand_name,
 };
 use crate::templates::{render, render_cli, render_info_string};
 use crate::{traceback, Dependency};
 use chrono::{DateTime, Local};
 use clap::CommandFactory;
 use clap::Parser;
+use git2::Repository;
 use iocore::Path;
 use serde::{Deserialize, Serialize};
 use std::cmp::PartialEq;
 use std::fmt::Display;
 use toml::{Table, Value};
-use git2::Repository;
 
 use git2::RepositoryInitOptions;
 
@@ -334,15 +334,15 @@ impl Craft {
             vec![
                 (render(&self, "lib.rs")?, vec![self.lib_entry("lib.rs")]),
                 (
-                    render(&self, "dispatch.rs")?,
+                    render(self, "dispatch.rs")?,
                     vec![self.lib_entry("dispatch.rs")],
                 ),
                 (
-                    render(&self, "{{package_name}}.rs")?,
+                    render(self, "{{package_name}}.rs")?,
                     vec![self.lib_entry(format!("{}.rs", self.package_name()))],
                 ),
                 (
-                    render(&self, "errors.rs")?,
+                    render(self, "errors.rs")?,
                     vec![self.lib_entry("errors.rs")],
                 ),
                 (
@@ -371,7 +371,10 @@ impl Craft {
                 .expect("entry name")
                 .as_str()
                 .expect("str");
-            (render(&self, name)?, vec![Some(entry.clone())])
+            (
+                render(self, name).expect(&format!("render template for git entry {name:#?}")),
+                vec![Some(entry.clone())],
+            )
         });
         ttargets.extend(git_entries);
         let ttargets = ttargets
@@ -494,7 +497,8 @@ impl Craft {
             git_init_opts.description(&description);
         }
         let git_repo = Repository::init_opts(&self.at, &git_init_opts)?;
-        println!("initialized git repo {git_repo}");
+        let repo_path = Path::from(git_repo.path());
+        println!("initialized git repo at: {repo_path}");
 
         self.write_receipt()?;
         if self.script {
@@ -708,7 +712,6 @@ pub fn history_entry_from_runtime() -> String {
 }
 pub fn write_history() -> Result<Vec<String>> {
     let target_path = history_path();
-    let ts = chrono::Utc::now().format("%Y/%m/%d %H:%M:%S %Z");
     let mut history = target_path.read_lines().unwrap_or_default();
     let current = history_entry_from_runtime();
     history.insert(0, current);

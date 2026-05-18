@@ -13,6 +13,7 @@ pub enum Error {
     TemplateError(String),
     JsonError(String),
     RuntimeError(String),
+    GitError(String),
 }
 
 impl Display for Error {
@@ -30,6 +31,7 @@ impl Display for Error {
                 Error::TemplateError(e) => e.to_string(),
                 Error::JsonError(e) => e.to_string(),
                 Error::RuntimeError(e) => e.to_string(),
+                Error::GitError(e) => e.to_string(),
             }
         )
     }
@@ -46,6 +48,7 @@ impl Error {
             Error::TemplateError(_) => "TemplateError",
             Error::JsonError(_) => "JsonError",
             Error::RuntimeError(_) => "RuntimeError",
+            Error::GitError(_) => "GitError",
         }
         .to_string()
     }
@@ -79,6 +82,11 @@ impl From<tera::Error> for Error {
 impl From<serde_json::Error> for Error {
     fn from(e: serde_json::Error) -> Self {
         Error::JsonError(e.to_string())
+    }
+}
+impl From<git2::Error> for Error {
+    fn from(e: git2::Error) -> Self {
+        Error::GitError(e.to_string())
     }
 }
 impl From<toml::ser::Error> for Error {
