@@ -14,6 +14,9 @@ use serde::{Deserialize, Serialize};
 use std::cmp::PartialEq;
 use std::fmt::Display;
 use toml::{Table, Value};
+use git2::Repository;
+
+use git2::RepositoryInitOptions;
 
 #[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Serialize, Deserialize)]
 pub struct Craft {
@@ -109,6 +112,13 @@ pub struct Craft {
         help = "prints the absolute path to the new project directory at the very end of the new project creation so that external scripts can take necessary action"
     )]
     pub script: bool,
+
+    #[arg(
+        short = 'a',
+        long,
+        help = "skips auto-building the project after creation"
+    )]
+    pub no_autorun: bool,
 
     #[arg(skip = chrono::Local::now())]
     pub started_at: DateTime<Local>,
@@ -322,10 +332,7 @@ impl Craft {
     pub fn render_templates(&self) -> Result<Vec<(String, Vec<Option<Table>>)>> {
         let mut ttargets = if !self.cli_barebones {
             vec![
-                (
-                    render(&self, "lib.rs")?,
-                    vec![self.lib_entry("lib.rs")],
-                ),
+                (render(&self, "lib.rs")?, vec![self.lib_entry("lib.rs")]),
                 (
                     render(&self, "dispatch.rs")?,
                     vec![self.lib_entry("dispatch.rs")],
@@ -440,6 +447,9 @@ impl Craft {
         // }
         Ok(())
     }
+    pub fn should_auto_run_first_build(&self) -> bool {
+        !self.no_autorun
+    }
     pub fn go(&self) -> Result<()> {
         if self.at.exists() {
             if self.force {
@@ -470,12 +480,21 @@ impl Craft {
 
         self.run_git_ops()?;
 
-        for subcommand in ["check", "build", "test", "doc"] {
-            self.call_cargo_subcommand(subcommand)?;
+        if self.should_auto_run_first_build() {
+            for subcommand in ["check", "build", "test", "doc"] {
+                self.call_cargo_subcommand(subcommand)?;
+            }
+            if self.cli {
+                self.call_cargo_subcommand("run")?;
+            }
         }
-        if self.cli {
-            self.call_cargo_subcommand("run")?;
+        let mut git_init_opts = RepositoryInitOptions::new();
+
+        if let Some(description) = self.description.clone() {
+            git_init_opts.description(&description);
         }
+        let git_repo = Repository::init_opts(&self.at, &git_init_opts)?;
+        println!("initialized git repo {git_repo}");
 
         self.write_receipt()?;
         if self.script {
