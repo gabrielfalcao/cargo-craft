@@ -1,4 +1,6 @@
+{% if craft_env_logger %}
 use log::{debug, error, info, trace, warn};
+{% endif %}
 
 pub  trait ParserDispatcher<E: std::error::Error>: clap::Parser
 where
