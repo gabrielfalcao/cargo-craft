@@ -9,7 +9,7 @@ components = [
     "rustfmt",
     "rust-docs",
 
-    # "clippy",
+    "clippy",
     # "llvm-bitcode-linker",
     # "rust-std-wasm32-unknown-emscripten",
     # "rust-std-wasm32-unknown-unknown",
