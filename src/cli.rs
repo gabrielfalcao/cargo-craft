@@ -94,6 +94,9 @@ pub struct Craft {
     #[arg(short = 'L', long)]
     pub enable_env_logger: bool,
 
+    #[arg(short = 'D', long = "demo", help = "adds small demo module named after the package itself")]
+    pub enable_demo_mod: bool,
+
     #[arg(short = 'e', long)]
     pub add_error_type: Vec<String>,
 
@@ -425,6 +428,9 @@ impl Craft {
     }
     pub fn env_logger_enabled(&self) -> bool {
         self.enable_env_logger
+    }
+    pub fn demo_mod_enabled(&self) -> bool {
+        self.enable_demo_mod
     }
     pub fn cargo_add_dependencies(&self) -> Result<()> {
         if self.is_cli() {
