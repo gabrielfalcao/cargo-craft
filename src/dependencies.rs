@@ -1,8 +1,12 @@
-use crate::helpers::{into_acceptable_package_name, to_pascal_case, valid_crate_name};
+use std::{
+    cmp::PartialEq,
+    fmt::{Display, Formatter},
+};
+
 use clap::Parser;
-use std::cmp::PartialEq;
-use std::fmt::{Display, Formatter};
 use toml::{Table, Value};
+
+use crate::helpers::{into_acceptable_package_name, to_pascal_case, valid_crate_name};
 
 #[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Dependency {
@@ -72,12 +76,7 @@ impl Dependency {
         );
         dep.insert(
             "features".to_string(),
-            Value::Array(
-                self.features()
-                    .iter()
-                    .map(|h| Value::String(h.to_string()))
-                    .collect(),
-            ),
+            Value::Array(self.features().iter().map(|h| Value::String(h.to_string())).collect()),
         );
         dep.insert("pascal_case".to_string(), Value::String(self.pascal_name()));
         dep.insert("dev".to_string(), Value::Boolean(self.dev));

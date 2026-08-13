@@ -1,11 +1,16 @@
 #![allow(unused)]
+use heck::{
+    ToKebabCase,
+    ToLowerCamelCase,
+    ToPascalCase,
+    ToShoutyKebabCase,
+    ToShoutySnakeCase,
+    ToSnakeCase,
+    ToTrainCase,
+};
 use iocore::Path;
 use regex::Regex;
 use toml::{Table, Value};
-use heck::{
-    ToKebabCase, ToLowerCamelCase, ToPascalCase, ToShoutyKebabCase, ToShoutySnakeCase, ToSnakeCase,
-    ToTrainCase,
-};
 
 pub fn extend_table(from: &Table, into: &Table) -> Table {
     let mut extended = into.clone();
@@ -36,14 +41,10 @@ pub fn slug(text: &str, sep: Option<&str>) -> String {
 /// ```
 pub fn strip_ends(text: &str, sep: &str) -> String {
     let text = text.to_string();
-    let text = text
-        .strip_prefix(sep)
-        .map(|text| text.to_string())
-        .unwrap_or_else(|| text.to_string());
-    let text = text
-        .strip_suffix(sep)
-        .map(|text| text.to_string())
-        .unwrap_or_else(|| text.to_string());
+    let text =
+        text.strip_prefix(sep).map(|text| text.to_string()).unwrap_or_else(|| text.to_string());
+    let text =
+        text.strip_suffix(sep).map(|text| text.to_string()).unwrap_or_else(|| text.to_string());
     text
 }
 
@@ -52,10 +53,7 @@ pub fn acceptable_crate_name(val: &str) -> ::std::result::Result<String, String>
     if re.is_match(val) {
         Ok(val.to_string())
     } else {
-        Err(format!(
-            "{:#?} does not appear to be a valid crate name",
-            val
-        ))
+        Err(format!("{:#?} does not appear to be a valid crate name", val))
     }
 }
 
@@ -99,9 +97,7 @@ pub fn valid_manifest_path(val: &str) -> ::std::result::Result<Path, String> {
 
 pub fn absolute_path(val: &str) -> ::std::result::Result<Path, String> {
     let path = Path::new(val);
-    let parent = path
-        .parent()
-        .ok_or_else(|| format!("could not find parent path of `{val}'"))?;
+    let parent = path.parent().ok_or_else(|| format!("could not find parent path of `{val}'"))?;
     Ok(parent
         .canonicalize()
         .map_err(|error| format!("could not canonicalize parent path of `{val}': {error}"))?
@@ -167,17 +163,12 @@ pub fn capitalize_string(val: impl std::fmt::Display) -> String {
 pub fn struct_name_from_package_name(val: impl std::fmt::Display) -> String {
     let val = val.to_string();
     let package_name = into_acceptable_package_name(&val);
-    package_name
-        .split("_")
-        .map(|part| capitalize_string(part))
-        .collect::<String>()
+    package_name.split("_").map(|part| capitalize_string(part)).collect::<String>()
 }
 
 pub fn valid_crate_name(val: &str) -> ::std::result::Result<String, String> {
-    Ok(
-        acceptable_crate_name(into_acceptable_name(val, '-').as_str())
-            .map_err(|_| format!("{:#?} is not a valid crate name", val))?,
-    )
+    Ok(acceptable_crate_name(into_acceptable_name(val, '-').as_str())
+        .map_err(|_| format!("{:#?} is not a valid crate name", val))?)
 }
 pub fn to_pascal_case(val: impl std::fmt::Display) -> String {
     val.to_string().to_pascal_case().to_string()
@@ -197,20 +188,13 @@ pub fn to_shouty_kebab_case(val: impl std::fmt::Display) -> String {
 
 pub fn words(val: impl std::fmt::Display) -> Vec<String> {
     let pattern = regex::Regex::new(r"\b\W+\b").unwrap();
-    pattern
-        .find_iter(val.to_string().as_str())
-        .map(|h| h.as_str().to_string())
-        .collect()
+    pattern.find_iter(val.to_string().as_str()).map(|h| h.as_str().to_string()).collect()
 }
 pub fn into_acceptable_error_type_name(val: &str) -> String {
     let pattern = regex::Regex::new(r"(?i)^(?<name>[a-zA-Z_][a-zA-Z0-9_]*)(?:Error)?$").unwrap();
     pattern
         .captures_iter(val)
-        .map(|caps| {
-            caps.name("name")
-                .map(|name| name.as_str().to_string())
-                .unwrap_or_default()
-        })
+        .map(|caps| caps.name("name").map(|name| name.as_str().to_string()).unwrap_or_default())
         .map(|h| to_kebab_case(h))
         .map(|h| to_pascal_case(h))
         .collect::<Vec<String>>()
@@ -222,19 +206,14 @@ mod tests {
     use super::*;
     #[test]
     fn test_into_acceptable_error_type_name() {
-        assert_eq!(
-            into_acceptable_error_type_name("ExampleError"),
-            "ExampleError"
-        );
+        assert_eq!(into_acceptable_error_type_name("ExampleError"), "ExampleError");
     }
 
     #[test]
     fn test_acceptable_crate_name() {
         assert_eq!(
             acceptable_crate_name("package_name"),
-            Err(String::from(
-                "\"package_name\" does not appear to be a valid crate name"
-            ))
+            Err(String::from("\"package_name\" does not appear to be a valid crate name"))
         );
     }
     #[test]

@@ -44,7 +44,7 @@ impl {{ crate_name_pascal }}Cli {
 }
 
 impl ParserDispatcher<Error> for {{ crate_name_pascal }}Cli {
-    fn dispatch(&self) -> Result<()> {
+    fn dispatch(&mut self) -> Result<()> {
         {% if craft_subcommands %}
         self.command.dispatch()?;
         {% else %}
@@ -122,7 +122,7 @@ impl ValueEnum for Std {
         {% endfor %}
     }
     impl SubcommandDispatcher<Error> for TopLevelCommand {
-        fn dispatch(&self) -> Result<()> {
+        fn dispatch(&mut self) -> Result<()> {
             match self {
                 {% for subcommand in subcommands %}
                 TopLevelCommand::{{subcommand.pascalcase}}(op) => op.dispatch()?,
@@ -147,7 +147,7 @@ impl ValueEnum for Std {
         }
     }
     impl ArgsDispatcher<Error> for {{subcommand.pascalcase}}Opt {
-        fn dispatch(&self) -> Result<()> {
+        fn dispatch(&mut self) -> Result<()> {
             {% if craft_value_enum %}
             match &self.std {
                 Std::Out => {

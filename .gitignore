@@ -2,8 +2,6 @@ target
 tests
 tests/*
 tests*cli*
-
 .logs/
-
 cargo-cli-bare
-
+Cargo.lock

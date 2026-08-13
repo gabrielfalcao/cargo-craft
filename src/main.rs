@@ -1,6 +1,6 @@
 use cargo_craft::{
-    Craft,
     ClapExecuter,
+    Craft,
     ExecutionResult::{Err, Ok},
 };
 

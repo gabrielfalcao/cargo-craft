@@ -20,6 +20,15 @@ targets = [
     # "aarch64-unknown-linux-gnu",
 ]
 
+[profile.release] # https://github.com/johnthagen/min-sized-rust
+strip = true  # Automatically strip symbols from the binary.
+opt-level = "z"  # Optimize for size. https://doc.rust-lang.org/cargo/reference/profiles.html#opt-level
+lto = true
+panic = "abort"
+codegen-units = 1
+# https://github.com/johnthagen/min-sized-rust?tab=readme-ov-file#remove-fmtdebug
+
+
 {% if craft_lib %}
 [lib]
 name = "{{ crate_lib["name"] }}"

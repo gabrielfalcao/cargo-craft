@@ -1,20 +1,21 @@
 [package]
 name = "cargo-craft"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 default-run = "cargo-craft"
 
 [dependencies]
-clap = { version = "4.5.47", features = ["cargo", "derive", "env"] }
-tera = { version = "1.20.0", features = ["preserve_order"] }
-toml = { version = "0.9.7", features = ["preserve_order", "display"] }
+clap = { version = "4.6.6", features = ["cargo", "derive", "env"] }
+tera = { version = "2.1.1", features = ["preserve_order"] }
+toml = { version = "0.9.8", features = ["preserve_order", "display"] }
 iocore = "3.1.0"
 sanitation = { version = "1.0.3" }
-serde = { version = "1.0.225", features = ["derive"] }
-regex = "1.11.2"
-chrono = { version = "0.4.42", features = ["serde"] }
-serde_json = "1.0.145"
+serde = { version = "1.0.229", features = ["derive"] }
+regex = "1.13.1"
+chrono = { version = "0.4.45", features = ["serde"] }
+serde_json = "1.0.151"
 heck = "0.5.0"
+git2 = "0.21.0"
 
 [build-dependencies]
 iocore = "3.1.0"
