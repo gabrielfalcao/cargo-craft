@@ -98,7 +98,7 @@ pub fn render(craft: &Craft, template_name: &str) -> Result<Option<String>> {
     Ok(Some(rendered))
 }
 pub fn render_info_string(craft: &Craft, template: &str) -> Result<String> {
-    let (mut tera, context) = tera_info(craft)?;
+    let (tera, context) = tera_info(craft)?;
     let rendered = tera.render_str(template, &context, false)?;
     Ok(rendered)
 }

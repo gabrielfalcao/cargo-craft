@@ -402,6 +402,7 @@ impl Craft {
             self.cargo_add("log", self.path())?;
             self.cargo_add("env_logger", self.path())?;
         }
+        self.cargo_add("thiserror", self.path())?;
         self.cargo_add("iocore", self.path())?;
         self.cargo_add("serde -F derive", self.path())?;
         self.cargo_add("--dev pretty_assertions", self.path())?;
