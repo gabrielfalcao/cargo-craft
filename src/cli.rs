@@ -1,22 +1,30 @@
-use crate::errors::{Error, ExecutionResult, Result};
-use crate::helpers::{
-    absolute_path, crate_name_from_path, extend_table, into_acceptable_error_type_name,
-    package_name_from_string_or_path, path_to_entry_path, struct_name_from_package_name,
-    valid_manifest_path, valid_package_name, valid_subcommand_name,
-};
-use crate::templates::{render, render_cli, render_info_string};
-use crate::{traceback, Dependency};
+use std::{cmp::PartialEq, fmt::Display};
+
 use chrono::{DateTime, Local};
-use clap::CommandFactory;
-use clap::Parser;
-use git2::Repository;
+use clap::{CommandFactory, Parser};
+use git2::{Repository, RepositoryInitOptions};
 use iocore::Path;
 use serde::{Deserialize, Serialize};
-use std::cmp::PartialEq;
-use std::fmt::Display;
 use toml::{Table, Value};
 
-use git2::RepositoryInitOptions;
+use crate::{
+    Dependency,
+    errors::{Error, ExecutionResult, Result},
+    helpers::{
+        absolute_path,
+        crate_name_from_path,
+        extend_table,
+        into_acceptable_error_type_name,
+        package_name_from_string_or_path,
+        path_to_entry_path,
+        struct_name_from_package_name,
+        valid_manifest_path,
+        valid_package_name,
+        valid_subcommand_name,
+    },
+    templates::{render, render_cli, render_info_string},
+    traceback,
+};
 
 #[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Serialize, Deserialize)]
 pub struct Craft {
@@ -42,12 +50,7 @@ pub struct Craft {
     #[arg(long = "bare", requires="cli", conflicts_with_all=["subcommands", "add_error_type", "value_enum", "default_bin_name", "bin"])]
     pub cli_barebones: bool,
 
-    #[arg(
-        short = 'D',
-        long,
-        default_value = "{{ crate_name }}",
-        conflicts_with = "main"
-    )]
+    #[arg(short = 'D', long, default_value = "{{ crate_name }}", conflicts_with = "main")]
     pub default_bin_name: String,
 
     #[arg(short, long, value_delimiter = ',')]
@@ -94,7 +97,11 @@ pub struct Craft {
     #[arg(short = 'L', long)]
     pub enable_env_logger: bool,
 
-    #[arg(short = 'D', long = "demo", help = "adds small demo module named after the package itself")]
+    #[arg(
+        short = 'D',
+        long = "demo",
+        help = "adds small demo module named after the package itself"
+    )]
     pub enable_demo_mod: bool,
 
     #[arg(short = 'e', long)]
@@ -116,11 +123,7 @@ pub struct Craft {
     )]
     pub script: bool,
 
-    #[arg(
-        short = 'a',
-        long,
-        help = "skips auto-building the project after creation"
-    )]
+    #[arg(short = 'a', long, help = "skips auto-building the project after creation")]
     pub no_autorun: bool,
 
     #[arg(skip = chrono::Local::now())]
@@ -147,11 +150,7 @@ pub trait ClapExecuter: Parser + std::fmt::Debug {
         let execname = Path::new(&argv[0]).name();
         let shift_args =
             (execname == "cargo" || execname == "cargo-craft") && argc > 1 && argv[1] == "craft";
-        let args = if shift_args {
-            argv[1..].to_vec()
-        } else {
-            argv.to_vec()
-        };
+        let args = if shift_args { argv[1..].to_vec() } else { argv.to_vec() };
         args
     }
 }
@@ -222,10 +221,7 @@ impl Craft {
     pub fn bin_names(&self) -> Vec<String> {
         let mut binaries = self.bin.clone();
         if !binaries.contains(&self.crate_name()) || binaries.is_empty() {
-            binaries.push(
-                self.default_bin_name()
-                    .unwrap_or_else(|_| self.crate_name()),
-            );
+            binaries.push(self.default_bin_name().unwrap_or_else(|_| self.crate_name()));
         }
 
         binaries
@@ -256,11 +252,7 @@ impl Craft {
 
             table.insert(
                 "path".to_string(),
-                Value::String(
-                    Path::new(&self.bin_path())
-                        .join(bin_rs_filename)
-                        .to_string(),
-                ),
+                Value::String(Path::new(&self.bin_path()).join(bin_rs_filename).to_string()),
             );
             table = extend_table(&Craft::bin_options(), &table);
             entries.push(table);
@@ -269,13 +261,9 @@ impl Craft {
     }
     pub fn git_entries(&self) -> Vec<Table> {
         let mut entries = Vec::<Table>::new();
-        for name in vec![
-            ".gitignore",
-            ".rustfmt.toml",
-            ".cspell.json",
-            "rust-toolchain.toml",
-            "README.md",
-        ] {
+        for name in
+            vec![".gitignore", ".rustfmt.toml", ".cspell.json", "rust-toolchain.toml", "README.md"]
+        {
             let mut table = Table::new();
             table.insert("name".to_string(), Value::String(name.to_string()));
             table.insert(
@@ -289,10 +277,7 @@ impl Craft {
     pub fn lib_entry(&self, path: impl Display) -> Option<Table> {
         let mut entry = Table::new();
         entry.insert("name".to_string(), Value::String(self.package_name()));
-        entry.insert(
-            "path".to_string(),
-            Value::String(self.lib_path().join(path).to_string()),
-        );
+        entry.insert("path".to_string(), Value::String(self.lib_path().join(path).to_string()));
         Some(extend_table(&Craft::bin_options(), &entry))
     }
     pub fn manifest_path(&self) -> Path {
@@ -305,21 +290,14 @@ impl Craft {
         let mut deps = Vec::new();
         for h in self.dep.iter() {
             let mut args = vec![format!("dependency")];
-            args.extend(
-                h.split(" ")
-                    .filter(|h| h.trim().len() > 0)
-                    .map(|h| h.to_string()),
-            );
+            args.extend(h.split(" ").filter(|h| h.trim().len() > 0).map(|h| h.to_string()));
             deps.push(Dependency::try_parse_from(args).map_err(|e| traceback!(ParseError, e))?);
         }
         Ok(deps)
     }
     pub fn error_types(&self) -> Result<Vec<String>> {
-        let mut error_types_pascal_name = self
-            .deps()?
-            .into_iter()
-            .map(|dep| dep.pascal_name())
-            .collect::<Vec<String>>();
+        let mut error_types_pascal_name =
+            self.deps()?.into_iter().map(|dep| dep.pascal_name()).collect::<Vec<String>>();
         error_types_pascal_name.extend(
             self.add_error_type
                 .clone()
@@ -336,18 +314,12 @@ impl Craft {
         let mut ttargets = if !self.cli_barebones {
             vec![
                 (render(&self, "lib.rs")?, vec![self.lib_entry("lib.rs")]),
-                (
-                    render(self, "dispatch.rs")?,
-                    vec![self.lib_entry("dispatch.rs")],
-                ),
+                (render(self, "dispatch.rs")?, vec![self.lib_entry("dispatch.rs")]),
                 (
                     render(self, "{{package_name}}.rs")?,
                     vec![self.lib_entry(format!("{}.rs", self.package_name()))],
                 ),
-                (
-                    render(self, "errors.rs")?,
-                    vec![self.lib_entry("errors.rs")],
-                ),
+                (render(self, "errors.rs")?, vec![self.lib_entry("errors.rs")]),
                 (
                     render_cli(&self).unwrap(),
                     self.bin_entries()
@@ -358,22 +330,12 @@ impl Craft {
             ]
         } else {
             vec![
-                (
-                    render(&self, "bare.main.rs")?,
-                    vec![self.lib_entry("main.rs")],
-                ),
-                (
-                    render(&self, "bare.mod.cli.rs")?,
-                    vec![self.lib_entry("cli.rs")],
-                ),
+                (render(&self, "bare.main.rs")?, vec![self.lib_entry("main.rs")]),
+                (render(&self, "bare.mod.cli.rs")?, vec![self.lib_entry("cli.rs")]),
             ]
         };
         let git_entries = self.git_entries().into_iter().map(|entry| {
-            let name = entry
-                .get("name")
-                .expect("entry name")
-                .as_str()
-                .expect("str");
+            let name = entry.get("name").expect("entry name").as_str().expect("str");
             (
                 render(self, name).expect(&format!("render template for git entry {name:#?}")),
                 vec![Some(entry.clone())],
@@ -408,7 +370,7 @@ impl Craft {
                         written_paths.push(path);
                     }
                     Err(error) => {
-                        return Err(Error::IOError(format!("error writing {path}: {error}")))
+                        return Err(Error::IOError(format!("error writing {path}: {error}")));
                     }
                 }
             }
@@ -538,10 +500,7 @@ impl Craft {
             let lines = receipts
                 .into_iter()
                 .map(|receipt| {
-                    serde_json::to_string(&receipt)
-                        .unwrap_or_default()
-                        .trim()
-                        .to_string()
+                    serde_json::to_string(&receipt).unwrap_or_default().trim().to_string()
                 })
                 .filter(|line| !line.is_empty())
                 .map(String::from)
@@ -704,13 +663,7 @@ pub fn history_entry_from_runtime() -> String {
     let ts = chrono::Utc::now().format("%Y/%m/%d %H:%M:%S %Z");
     let args = iocore::env::args()
         .into_iter()
-        .map(|arg| {
-            if arg.starts_with("-") {
-                arg.to_string()
-            } else {
-                format!("'{arg}'")
-            }
-        })
+        .map(|arg| if arg.starts_with("-") { arg.to_string() } else { format!("'{arg}'") })
         .collect::<Vec<String>>()
         .join(" ");
     let current = format!("[{ts}] {args}");
@@ -728,21 +681,16 @@ pub fn write_history() -> Result<Vec<String>> {
 
 #[cfg(test)]
 mod test_craft {
-    use crate::{tera, Craft, Dependency, Result};
     use chrono::{Local, TimeDelta};
-
     use clap::Parser;
-    use iocore::{args_from_string, Path};
+    use iocore::{Path, args_from_string};
     use iocore_test::directory_path;
     use k9::assert_equal;
 
+    use crate::{Craft, Dependency, Result, tera};
+
     fn craft_at_test_path(name: &str) -> Path {
-        directory_path!()
-            .parent()
-            .unwrap()
-            .join("tmp")
-            .join("test")
-            .join(name)
+        directory_path!().parent().unwrap().join("tmp").join("test").join(name)
     }
     fn craft_from_args(args: &str) -> Craft {
         Craft::parse_from(&args_from_string(args))

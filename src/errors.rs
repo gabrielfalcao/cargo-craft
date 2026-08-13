@@ -1,7 +1,8 @@
-use crate::ClapExecuter;
+use std::{error::Error as StdErr, fmt::Display};
+
 use serde::{Deserialize, Serialize};
-use std::error::Error as StdErr;
-use std::fmt::Display;
+
+use crate::ClapExecuter;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Ord, PartialOrd, Eq, PartialEq)]
 pub enum Error {
