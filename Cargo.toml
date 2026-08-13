@@ -5,15 +5,15 @@ edition = "2024"
 default-run = "cargo-craft"
 
 [dependencies]
-clap = { version = "4.6.1", features = ["cargo", "derive", "env"] }
-tera = { version = "2.0.0-alpha.5", features = ["preserve_order"] }
-toml = { version = "1.1.2+spec-1.1.0", features = ["preserve_order", "display"] }
+clap = { version = "4.6.6", features = ["cargo", "derive", "env"] }
+tera = { version = "2.1.1", features = ["preserve_order"] }
+toml = { version = "0.9.8", features = ["preserve_order", "display"] }
 iocore = "3.1.0"
 sanitation = { version = "1.0.3" }
-serde = { version = "1.0.228", features = ["derive"] }
-regex = "1.12.3"
-chrono = { version = "0.4.44", features = ["serde"] }
-serde_json = "1.0.149"
+serde = { version = "1.0.229", features = ["derive"] }
+regex = "1.13.1"
+chrono = { version = "0.4.45", features = ["serde"] }
+serde_json = "1.0.151"
 heck = "0.5.0"
 git2 = "0.21.0"
 
