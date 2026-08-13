@@ -1,3 +1,8 @@
+//!
+//! TODO: follow-up on automatically harvesting structs/enums from
+//! dependency crates that implement std::error::Error then add them
+//! to the errors.rs.tera template as ThisError #[from] ...
+//!
 use std::{cmp::PartialEq, fmt::Display};
 
 use chrono::{DateTime, Local};

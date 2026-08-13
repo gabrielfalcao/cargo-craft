@@ -1,3 +1,6 @@
+//! TODO: follow-up on automatically harvesting structs/enums from
+//! dependency crates that implement std::error::Error then add them
+//! to the errors.rs.tera template as ThisError #[from] ...
 pub mod helpers;
 pub use crate::helpers::{
     absolute_path,
