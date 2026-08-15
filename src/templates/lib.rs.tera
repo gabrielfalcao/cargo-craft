@@ -4,7 +4,3 @@ pub use errors::{Error, Result, Exit};
 {% if craft_cli %}pub mod dispatch;
 {% if craft_subcommands %}pub use dispatch::{ParserDispatcher, SubcommandDispatcher, ArgsDispatcher};
 {% else %}pub use dispatch::ParserDispatcher;{% endif %}{% endif %}
-{% if craft_demo_mod %}
-pub(crate) mod {{ package_name }};
-pub use {{ package_name }}::*;
-{% endif %}

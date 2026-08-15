@@ -55,7 +55,6 @@ pub fn tera_info(craft: &Craft) -> Result<(Tera, Context)> {
     context.insert("struct_name", &craft.struct_name());
     context.insert("craft_env_logger", &craft.env_logger_enabled());
     context.insert("craft_lib", &true);
-    context.insert("craft_demo_mod", &true);
     context.insert("craft_history_entry", history.as_str());
     context.insert("craft_cli", &craft.is_cli());
     context.insert("crate_path", &craft.path());

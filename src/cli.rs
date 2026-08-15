@@ -2,7 +2,6 @@
 //! TODO: follow-up on automatically harvesting structs/enums from
 //! dependency crates that implement std::error::Error then add them
 //! to the errors.rs.tera template as ThisError #[from] ...
-//!
 use std::{cmp::PartialEq, fmt::Display};
 
 use chrono::{DateTime, Local};
@@ -52,7 +51,7 @@ pub struct Craft {
     #[arg(short, long)]
     pub cli: bool,
 
-    #[arg(long = "bare", requires="cli", conflicts_with_all=["subcommands", "add_error_type", "value_enum", "default_bin_name", "bin"])]
+    #[arg(short = 's', long = "bare", requires="cli", conflicts_with_all=["subcommands", "add_error_type", "value_enum", "default_bin_name", "bin"])]
     pub cli_barebones: bool,
 
     #[arg(short = 'D', long, default_value = "{{ crate_name }}", conflicts_with = "main")]
@@ -78,19 +77,25 @@ pub struct Craft {
     #[arg(short = 'V', long)]
     pub value_enum: bool,
 
-    #[arg(short, long, requires = "cli")]
+    #[arg(short = 'S', long, requires = "cli")]
     pub subcommands: bool,
 
     #[arg(short = 'C', long = "subcommand", help="add subcommands", value_parser=valid_subcommand_name, requires="subcommands",value_delimiter=',')]
     pub subcommand_names: Vec<String>,
 
-    #[arg(short, long)]
+    #[arg(
+        short,
+        long,
+        help = "verbose output",
+        action = clap::ArgAction::SetTrue,
+        default_value = "false",
+        conflicts_with = "quiet"
+    )]
     pub verbose: bool,
+    #[arg(short, long, action = clap::ArgAction::SetFalse, default_value="true", help = "quieter output", conflicts_with = "verbose")]
+    pub quiet: bool,
 
-    #[arg(short = 'S', long)]
-    pub silent: bool,
-
-    #[arg(short, long, help = "cargo add --quiet")]
+    #[arg(short = 'Q', long, help = "cargo add --quiet")]
     pub quiet_add: bool,
 
     #[arg(long)]
@@ -362,7 +367,7 @@ impl Craft {
                 let path = self.path_to(target);
                 match path.write(&template.as_bytes()) {
                     Ok(path) => {
-                        if !self.silent && self.verbose {
+                        if !self.quiet && self.verbose {
                             eprintln!("wrote {path}");
                         }
                         written_paths.push(path);
@@ -436,7 +441,7 @@ impl Craft {
         let manifest_path = self.manifest_path();
         let manifest_string = render(&self, "Cargo.toml")?.unwrap();
         manifest_path.write(&manifest_string.as_bytes()).unwrap();
-        if !self.silent && self.verbose {
+        if !self.quiet && self.verbose {
             eprintln!("wrote {}", manifest_path);
         }
 
@@ -479,7 +484,7 @@ impl Craft {
         let path = Craft::receipts_path();
 
         let (mut receipts, errors) = self.read_receipts(&path).unwrap_or_default();
-        if errors.len() > 0 && receipts.is_empty() && !self.silent && self.verbose {
+        if errors.len() > 0 && receipts.is_empty() && !self.quiet && self.verbose {
             for (location, error) in errors.iter() {
                 eprintln!(
                     "[{}:{}] WARNING: trying to parse {location} in {path}: {error}",
@@ -515,11 +520,11 @@ impl Craft {
         if self.offline {
             cargo_command_args.push("--offline".to_string());
         }
-        if self.quiet_add || self.silent {
+        if self.quiet_add || self.quiet {
             cargo_command_args.push("--quiet".to_string());
         }
         let command = format!("cargo {} {}", subcommand, cargo_command_args.join(" "));
-        if !self.silent && self.verbose {
+        if !self.quiet && self.verbose {
             eprintln!("{command}");
         }
         match self.shell_command(&command, self.path())? {
