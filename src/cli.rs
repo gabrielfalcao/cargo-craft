@@ -2,7 +2,6 @@
 //! TODO: follow-up on automatically harvesting structs/enums from
 //! dependency crates that implement std::error::Error then add them
 //! to the errors.rs.tera template as ThisError #[from] ...
-//!
 use std::{cmp::PartialEq, fmt::Display};
 
 use chrono::{DateTime, Local};
@@ -33,13 +32,6 @@ use crate::{
 
 #[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Serialize, Deserialize)]
 pub struct Craft {
-    #[arg(
-        value_parser = absolute_path,
-        help = "path to new directory containing new crate\n(note: use `--package-name' to define crate name instead of using `<AT>' directory name)",
-        last = true
-    )]
-    pub at: Path,
-
     #[arg(short = 'P', long, value_parser = valid_package_name, help = "defines crate name (optional: defaults to directory name of the AT argument)")]
     pub package_name: Option<String>,
 
@@ -58,7 +50,10 @@ pub struct Craft {
     #[arg(short = 'D', long, default_value = "{{ crate_name }}", conflicts_with = "main")]
     pub default_bin_name: String,
 
-    #[arg(long, help = "creates a library submodule with the name of the crate, just extra boileplate that might come in handy")]
+    #[arg(
+        long,
+        help = "creates a library submodule with the name of the crate, just extra boileplate that might come in handy"
+    )]
     pub demo_mod: bool,
 
     #[arg(short, long, value_delimiter = ',')]
@@ -138,6 +133,14 @@ pub struct Craft {
 
     #[arg(skip)]
     pub runtime_errors: Vec<Error>,
+
+    #[arg(
+        value_parser = absolute_path,
+        help = "path to new directory containing new crate\n(note: use `--package-name' to define crate name instead of using `<AT>' directory name)",
+    )]
+    pub at: Path,
+
+
 }
 pub trait ClapExecuter: Parser + std::fmt::Debug {
     fn run(args: &Self) -> Result<()>;
@@ -169,7 +172,7 @@ impl Craft {
         if self.subcommand_names.len() > 0 {
             self.subcommand_names.clone()
         } else {
-            vec!["hello".to_string()]
+            Vec::new()
         }
     }
     pub fn struct_name(&self) -> String {
@@ -547,8 +550,6 @@ impl Craft {
     pub fn enable_lib_mod(&self) -> bool {
         self.lib_path.is_some() || self.main
     }
-
-
 }
 
 impl ClapExecuter for Craft {
