@@ -48,7 +48,7 @@ pub struct Craft {
     pub cli_barebones: bool,
 
     #[arg(short = 'D', long, default_value = "{{ crate_name }}", conflicts_with = "main")]
-    pub default_bin_name: String,
+    pub default_bin_name: Option<String>,
 
     #[arg(
         long,
@@ -97,11 +97,14 @@ pub struct Craft {
     #[arg(short, long)]
     pub offline: bool,
 
-    #[arg(short = 'L', long)]
+    #[arg(short = 'L', long, conflicts_with = "enable_env_logger")]
     pub enable_fern_logger: bool,
 
     #[arg(long)]
     pub enable_env_logger: bool,
+
+    #[arg(long)]
+    pub enable_tracing: bool,
 
     #[arg(short = 'e', long)]
     pub add_error_type: Vec<String>,
@@ -139,8 +142,6 @@ pub struct Craft {
         help = "path to new directory containing new crate\n(note: use `--package-name' to define crate name instead of using `<AT>' directory name)",
     )]
     pub at: Path,
-
-
 }
 pub trait ClapExecuter: Parser + std::fmt::Debug {
     fn run(args: &Self) -> Result<()>;
@@ -169,11 +170,7 @@ impl Craft {
         package_name_from_string_or_path(self.package_name.clone(), &self.at).unwrap()
     }
     pub fn subcommand_names(&self) -> Vec<String> {
-        if self.subcommand_names.len() > 0 {
-            self.subcommand_names.clone()
-        } else {
-            Vec::new()
-        }
+        if self.subcommand_names.len() > 0 { self.subcommand_names.clone() } else { Vec::new() }
     }
     pub fn struct_name(&self) -> String {
         struct_name_from_package_name(&self.package_name())
@@ -228,7 +225,7 @@ impl Craft {
     pub fn bin_names(&self) -> Vec<String> {
         let mut binaries = self.bin.clone();
         if !binaries.contains(&self.crate_name()) || binaries.is_empty() {
-            binaries.push(self.default_bin_name().unwrap_or_else(|_| self.crate_name()));
+            binaries.push(self.get_default_bin_name());
         }
 
         binaries
@@ -290,9 +287,12 @@ impl Craft {
     pub fn manifest_path(&self) -> Path {
         self.path_to("Cargo.toml")
     }
-    pub fn default_bin_name(&self) -> Result<String> {
-        Ok(render_info_string(&self.clone(), &self.default_bin_name)?)
+    pub fn get_default_bin_name(&self) -> String {
+        self.default_bin_name.clone().unwrap_or_else(|| self.crate_name())
     }
+    // pub fn default_bin_name(&self) -> Result<String> {
+    //     Ok(render_info_string(&self.clone(), &self.get_default_bin_name())?)
+    // }
     pub fn deps(&self) -> Result<Vec<Dependency>> {
         let mut deps = Vec::new();
         for h in self.dep.iter() {
@@ -393,10 +393,16 @@ impl Craft {
         Ok(())
     }
     pub fn is_cli(&self) -> bool {
-        self.main || self.cli || self.cli_barebones
+        self.main || self.cli || self.cli_barebones || self.default_bin_name.is_some()
     }
     pub fn env_logger_enabled(&self) -> bool {
         self.enable_env_logger
+    }
+    pub fn fern_logger_enabled(&self) -> bool {
+        self.enable_fern_logger
+    }
+    pub fn tracing_enabled(&self) -> bool {
+        self.enable_tracing
     }
     pub fn cargo_add_dependencies(&self) -> Result<()> {
         if self.is_cli() {
@@ -405,6 +411,18 @@ impl Craft {
         if self.env_logger_enabled() {
             self.cargo_add("log", self.path())?;
             self.cargo_add("env_logger", self.path())?;
+        }
+        if self.fern_logger_enabled() {
+            self.cargo_add("log", self.path())?;
+            self.cargo_add("fern", self.path())?;
+        }
+        if self.tracing_enabled() {
+            self.cargo_add("tracing -F log,log-always", self.path())?;
+            self.cargo_add(
+                "tracing-subscriber -F serde,serde_json,json,chrono,env-filter'",
+                self.path(),
+            )?;
+            self.cargo_add("tracing-appender'", self.path())?;
         }
         self.cargo_add("thiserror", self.path())?;
         self.cargo_add("iocore", self.path())?;
