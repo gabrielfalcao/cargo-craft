@@ -58,6 +58,9 @@ pub struct Craft {
     #[arg(short = 'D', long, default_value = "{{ crate_name }}", conflicts_with = "main")]
     pub default_bin_name: String,
 
+    #[arg(long, help = "creates a library submodule with the name of the crate, just extra boileplate that might come in handy")]
+    pub demo_mod: bool,
+
     #[arg(short, long, value_delimiter = ',')]
     pub bin: Vec<String>,
 
@@ -100,6 +103,9 @@ pub struct Craft {
     pub offline: bool,
 
     #[arg(short = 'L', long)]
+    pub enable_fern_logger: bool,
+
+    #[arg(long)]
     pub enable_env_logger: bool,
 
     #[arg(short = 'e', long)]
@@ -535,6 +541,14 @@ impl Craft {
             }
         }
     }
+    pub fn enable_demo_mod(&self) -> bool {
+        self.demo_mod
+    }
+    pub fn enable_lib_mod(&self) -> bool {
+        self.lib_path.is_some() || self.main
+    }
+
+
 }
 
 impl ClapExecuter for Craft {
