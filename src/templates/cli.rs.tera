@@ -18,12 +18,12 @@ use clap::ValueEnum;
 
 #[derive(Parser, Debug, Clone)]
 #[command(author, version, about, long_about = "{{ crate_name }}{% if craft_cli %} command-line{% else %}{% endif %}")]
-pub struct {{ crate_name_pascal }}Cli {
+pub struct Cli {
     {% if craft_subcommands %}
     #[command(subcommand)]
     command: TopLevelCommand,
     {% else %}
-    #[arg()]
+    #[arg(required = true)]
     text: Vec<String>,
     {% if craft_value_enum %}
     #[arg(short, long, default_value = "out")]
@@ -31,7 +31,7 @@ pub struct {{ crate_name_pascal }}Cli {
     {% endif %}
     {% endif %}
 }
-impl {{ crate_name_pascal }}Cli {
+impl Cli {
 {% if craft_subcommands %}
     pub fn command(&self) -> TopLevelCommand {
         self.command.clone()
@@ -43,7 +43,7 @@ impl {{ crate_name_pascal }}Cli {
 {% endif %}
 }
 
-impl ParserDispatcher<Error> for {{ crate_name_pascal }}Cli {
+impl ParserDispatcher<Error> for Cli {
     fn dispatch(&mut self) -> Result<()> {
         {% if craft_subcommands %}
         self.command.dispatch()?;
@@ -134,7 +134,7 @@ impl ValueEnum for Std {
     {% for subcommand in subcommands %}
     #[derive(Parser, Debug, Clone)]
     pub struct {{subcommand.pascalcase}}Opt {
-        #[arg()]
+        #[arg(required = true)]
         text: Vec<String>,
     {% if craft_value_enum %}
         #[arg(short, long, default_value = "out")]
@@ -168,5 +168,5 @@ impl ValueEnum for Std {
 {% endif %}
 
 fn main() -> Exit {
-    {{ crate_name_pascal }}Cli::main()
+    Cli::main()
 }
