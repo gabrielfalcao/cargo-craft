@@ -457,11 +457,11 @@ impl Craft {
         self.run_git_ops()?;
 
         if self.should_auto_run_first_build() {
-            for subcommand in ["check", "build", "test", "doc"] {
-                self.call_cargo_subcommand(subcommand)?;
-            }
             if self.cli {
                 self.call_cargo_subcommand("run")?;
+            }
+            for subcommand in ["check", "build", "test", "doc"] {
+                self.call_cargo_subcommand(subcommand)?;
             }
         }
         let mut git_init_opts = RepositoryInitOptions::new();
