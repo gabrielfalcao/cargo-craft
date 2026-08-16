@@ -81,7 +81,6 @@ pub fn tera(craft: &Craft) -> Result<(Tera, Context)> {
         .collect::<Vec<Table>>();
     context.insert("crate_binaries", &craft.bin_entries());
     context.insert("crate_lib", &craft.lib_entry("lib.rs"));
-    context.insert("craft_value_enum", &(craft.is_cli() && craft.value_enum));
     context.insert("craft_subcommands", &(subcommands.len() > 0));
     context.insert("subcommands", &subcommands);
     context.insert(

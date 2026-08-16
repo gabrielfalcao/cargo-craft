@@ -11,10 +11,6 @@ use {{ package_name }}::dispatch::{ParserDispatcher, SubcommandDispatcher, ArgsD
 use {{ package_name }}::dispatch::{ParserDispatcher /*, SubcommandDispatcher, ArgsDispatcher*/};
 {% endif %}
 {% endif %}
-{% if craft_value_enum %}
-use clap::builder::PossibleValue;
-use clap::ValueEnum;
-{% endif %}
 
 #[derive(Parser, Debug, Clone)]
 #[command(author, version, about, long_about = "{{ crate_name }}{% if craft_cli %} command-line{% else %}{% endif %}")]
@@ -25,10 +21,6 @@ pub struct Cli {
     {% else %}
     #[arg(required = true)]
     text: Vec<String>,
-    {% if craft_value_enum %}
-    #[arg(short, long, default_value = "out")]
-    std: Std,
-    {% endif %}
     {% endif %}
 }
 impl Cli {
@@ -48,70 +40,11 @@ impl ParserDispatcher<Error> for Cli {
         {% if craft_subcommands %}
         self.command.dispatch()?;
         {% else %}
-            {% if craft_value_enum %}
-            match &self.std {
-                Std::Out => {
-                    println!("{}", &self.text());
-                },
-                Std::Err => {
-                    eprintln!("{}", &self.text());
-                },
-            }
-            {% else %}
-            println!("{}", &self.text());
-            {% endif %}
+        println!("{}", &self.text());
         {% endif %}
         Ok(())
     }
 }
-
-
-{% if craft_value_enum %}
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Std {
-    Err,
-    Out,
-}
-impl std::fmt::Display for Std {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(
-            f,
-            "{}",
-            match &self {
-                Std::Err => "err",
-                Std::Out => "out",
-            }
-        )
-    }
-}
-impl ValueEnum for Std {
-    fn value_variants<'a>() -> &'a [Self] {
-        &[
-            Std::Err,
-            Std::Out,
-        ]
-    }
-
-    fn to_possible_value(&self) -> Option<PossibleValue> {
-        Some(
-            PossibleValue::new(self.to_string())
-                .alias(self.to_string().to_lowercase())
-                .alias(self.to_string().to_uppercase()),
-        )
-    }
-
-    fn from_str(input: &str, ignore_case: bool) -> std::result::Result<Std, String> {
-        let input = if ignore_case { input.to_lowercase() } else { input.to_string() };
-        let input = input.trim();
-
-        Ok(match input.to_lowercase().as_str() {
-            "err" => Std::Err,
-            "out" => Std::Out,
-            unknown => return Err(unknown.to_string()),
-        })
-    }
-}
-{% endif %}
 
 
 {% if craft_subcommands %}
@@ -136,10 +69,6 @@ impl ValueEnum for Std {
     pub struct {{subcommand.pascalcase}}Opt {
         #[arg(required = true)]
         text: Vec<String>,
-    {% if craft_value_enum %}
-        #[arg(short, long, default_value = "out")]
-        std: Std,
-    {% endif %}
     }
     impl {{subcommand.pascalcase}}Opt {
         pub fn text(&self) -> String {
@@ -148,18 +77,7 @@ impl ValueEnum for Std {
     }
     impl ArgsDispatcher<Error> for {{subcommand.pascalcase}}Opt {
         fn dispatch(&mut self) -> Result<()> {
-            {% if craft_value_enum %}
-            match &self.std {
-                Std::Out => {
-                    println!("{}", &self.text());
-                },
-                Std::Err => {
-                    eprintln!("{}", &self.text());
-                },
-            }
-            {% else %}
             println!("{}", &self.text());
-            {% endif %}
             Ok(())
         }
     }

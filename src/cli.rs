@@ -31,12 +31,13 @@ use crate::{
 };
 
 #[derive(Parser, Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Serialize, Deserialize)]
+#[clap(version, author)]
 pub struct Craft {
     #[arg(short = 'P', long, value_parser = valid_package_name, help = "defines crate name (optional: defaults to directory name of the AT argument)")]
     pub package_name: Option<String>,
 
     #[arg(long, default_value = "0.0.1")]
-    pub version: String,
+    pub package_version: String,
 
     #[arg(short, long)]
     pub dep: Vec<String>,
@@ -44,7 +45,7 @@ pub struct Craft {
     #[arg(short, long)]
     pub cli: bool,
 
-    #[arg(long = "bare", requires="cli", conflicts_with_all=["subcommands", "add_error_type", "value_enum", "default_bin_name", "bin"])]
+    #[arg(long = "bare", requires="cli", conflicts_with_all=["subcommands", "add_error_type", "default_bin_name", "bin"])]
     pub cli_barebones: bool,
 
     #[arg(short = 'D', long, default_value = "{{ crate_name }}", conflicts_with = "main")]
@@ -73,8 +74,8 @@ pub struct Craft {
     )]
     pub main: bool,
 
-    #[arg(short = 'V', long)]
-    pub value_enum: bool,
+    // #[arg(short = 'V', long)]
+    // pub value_enum: bool,
 
     #[arg(short, long, requires = "cli")]
     pub subcommands: bool,
@@ -176,7 +177,7 @@ impl Craft {
         struct_name_from_package_name(&self.package_name())
     }
     pub fn version(&self) -> String {
-        self.version.clone()
+        self.package_version.clone()
     }
     pub fn path(&self) -> Path {
         self.at.clone()
@@ -736,7 +737,7 @@ mod test_craft {
             bin: Vec::new(),
             lib_path: None,
             bin_path: ".".to_string(),
-            value_enum: false,
+            // value_enum: false,
             subcommands: false,
             cli_barebones: false,
             verbose: false,
